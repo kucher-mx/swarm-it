@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+
+# Resolve our files without changing the caller's Git worktree.
+root=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+case "${1:-help}" in
+  plan) shift; exec node "$root/src/plan.mjs" "$@" ;;
+  guide)
+    if [ "$#" -eq 1 ]; then exec node "$root/src/guide.mjs"; fi ;;
+  codex)
+    shift
+    if [ "$#" -eq 1 ] && [ "$1" = doctor ]; then
+      exec node "$root/adapters/codex/doctor.mjs"
+    fi
+    exec node "$root/adapters/codex/cli.mjs" "$@" ;;
+  help|-h|--help)
+    cat <<'HELP'
+swarm-it keeps local plans for Git projects.
+
+Run ./swarm-it followed by one of these commands.
+
+  plan list                       List tasks and show the current selection
+  plan show                       Read the current plan
+  plan start ID < plan.md         Create and select a task
+  plan resume ID                  Select an existing task
+  plan save ID REVISION REASON    Replace the plan with text from stdin
+                                  REASON = decision | stage | manual
+  guide                           Print instructions for any agent
+
+Optional Codex commands
+
+  codex preview                   Show the proposed profile change
+  codex sync                      Install or update the integration
+  codex status                    Check the installed version
+  codex doctor                    Check local tools and sandbox permissions
+  codex remove                    Disconnect Codex and keep your plans
+HELP
+    exit 0 ;;
+esac
+echo 'Unknown command or extra arguments. Run ./swarm-it help.' >&2
+exit 2

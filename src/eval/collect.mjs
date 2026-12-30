@@ -1,27 +1,31 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { workspace, snapshot } from './workspace.mjs'
+import { withWorkspace, snapshot } from './workspace.mjs'
 import { parseTurn } from './trace.mjs'
-import { runTurn } from './codex.mjs'
 
 export function writeJson(path, data) {
   writeFileSync(path, JSON.stringify(data, null, 2))
 }
 
 // Capture first. Grading can be repeated offline against the exact same evidence.
-export function collect(suite, test, output, execute = runTurn) {
+export function collect(suite, test, output, execute) {
   const base = join(output, test.id)
   mkdirSync(base)
-  const cwd = workspace(suite, test)
-  const { mode } = suite
+  withWorkspace(suite, test, (cwd, storage) =>
+    recordSteps({ cwd, storage, mode: suite.mode }, test, base, execute),
+  )
+}
+
+function recordSteps({ cwd, storage, mode }, test, base, execute) {
   let thread
   for (const [i, step] of test.steps.entries()) {
     const prefix = join(base, String(i + 1))
-    const before = snapshot(cwd)
+    const before = snapshot(cwd, storage)
     const keepSession = Boolean(test.steps[i + 1] && !test.steps[i + 1].fresh)
     const previous = step.fresh ? undefined : thread
     const { message, raw, error } = execute({
       cwd,
+      storage,
       mode,
       prompt: step.prompt,
       thread: previous,
@@ -34,7 +38,7 @@ export function collect(suite, test, output, execute = runTurn) {
       message,
       error,
       before,
-      after: snapshot(cwd),
+      after: snapshot(cwd, storage),
       expected: step.expected,
       fresh: step.fresh,
     })

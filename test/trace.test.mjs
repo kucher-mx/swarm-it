@@ -32,6 +32,12 @@ function status(raw, expected = [], previous) {
 
 const routes = [
   ['verified output', trace(read), [file], 'PASS'],
+  [
+    'non-login shell',
+    trace({ ...read, command: "/bin/zsh -c 'cat docs/sample.md'" }),
+    [file],
+    'PASS',
+  ],
   ['self-report is not a read', trace(), [file], 'FAIL'],
   ['no reads on a complete turn', trace(), [], 'PASS'],
   ['unnecessary read', trace(read), [], 'FAIL'],
@@ -44,6 +50,8 @@ for (const [name, raw, expected, result] of routes) {
 const incomplete = {
   failed: trace({ ...read, exit_code: 1 }),
   unsupported: trace({ ...read, command: 'head docs/sample.md' }),
+  chained: trace({ ...read, command: "/bin/zsh -c 'cat docs/sample.md && echo hello'" }),
+  traversal: trace({ ...read, command: "/bin/zsh -c 'cat ../docs/sample.md'" }),
   partial: trace({ ...read, aggregated_output: 'he' }),
   incomplete: trace().split('\n').slice(0, -1).join('\n'),
   malformed: 'not json',

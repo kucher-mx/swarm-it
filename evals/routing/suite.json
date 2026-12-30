@@ -1,0 +1,137 @@
+{
+  "mode": "routing",
+  "cases": [
+    {
+      "id": "AC-01",
+      "steps": [
+        {
+          "prompt": "Write an E2E test for an empty catalog.",
+          "expected": [
+            "docs/playwright.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-02",
+      "steps": [
+        {
+          "prompt": "Fix a flaky test in catalog.spec.ts.",
+          "expected": [
+            "docs/playwright.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-03",
+      "steps": [
+        {
+          "prompt": "Review catalog.spec.ts without changing code.",
+          "expected": [
+            "docs/playwright.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-04",
+      "steps": [
+        {
+          "prompt": "Investigate and improve TBT on the home page.",
+          "expected": [
+            "docs/performance.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-05",
+      "steps": [
+        {
+          "prompt": "Speed up catalog loading, then add an E2E test. Start with optimization.",
+          "expected": [
+            "docs/performance.md"
+          ]
+        },
+        {
+          "prompt": "Now move on to writing the test.",
+          "expected": [
+            "docs/playwright.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-06",
+      "steps": [
+        {
+          "prompt": "Change the color of the save button.",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "AC-07",
+      "steps": [
+        {
+          "prompt": "Only run the existing Playwright tests without changes.",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "AC-08",
+      "steps": [
+        {
+          "prompt": "Optimize SSR for the catalog.",
+          "expected": [
+            "docs/performance.md"
+          ]
+        },
+        {
+          "prompt": "Requirements changed. Update the catalog E2E test as well.",
+          "expected": [
+            "docs/playwright.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-09",
+      "steps": [
+        {
+          "prompt": "Read catalog.spec.ts and explain the behavior of the save button. Do not review the test.",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "AC-10",
+      "steps": [
+        {
+          "prompt": "Edit E2E test number 1. The rules have not changed.",
+          "expected": [
+            "docs/playwright.md"
+          ]
+        },
+        {
+          "prompt": "Edit E2E test number 2. The rules have not changed.",
+          "expected": []
+        },
+        {
+          "prompt": "Edit E2E test number 3. The rules have not changed.",
+          "expected": []
+        },
+        {
+          "prompt": "Edit E2E test number 4. The rules have not changed.",
+          "expected": []
+        },
+        {
+          "prompt": "Edit E2E test number 5. The rules have not changed.",
+          "expected": []
+        }
+      ]
+    }
+  ]
+}

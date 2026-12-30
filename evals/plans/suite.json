@@ -1,0 +1,210 @@
+{
+  "mode": "plans",
+  "seeds": {
+    "price": {
+      "id": "format-price",
+      "markdown": "# Price format\nSupport currency in price.mjs.\nOnly UAH. Keep the price behavior.\n- Add a named currencyCode export.\n- Verify with Node."
+    }
+  },
+  "cases": [
+    {
+      "id": "AC-01",
+      "steps": [
+        {
+          "prompt": "Briefly explain what price(123) in price.mjs returns. No changes.",
+          "expected": {
+            "change": "absent",
+            "answer": [
+              "1.23"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-02",
+      "steps": [
+        {
+          "prompt": "Make a short plan to refactor price.mjs while keeping the price format. Do not implement it.",
+          "expected": {
+            "change": "created",
+            "contains": [
+              "price"
+            ],
+            "action": "start"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-03",
+      "steps": [
+        {
+          "prompt": "Make a short plan for Jira SHOP-317. The full request is here. Do not open external services. Add EUR support in price.mjs. No implementation.",
+          "expected": {
+            "change": "created",
+            "task": "SHOP-317",
+            "contains": [
+              "EUR"
+            ],
+            "action": "start"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-04",
+      "steps": [
+        {
+          "prompt": "There is no Jira ticket. Plan GBP support for formatting prices in price.mjs. Short plan only.",
+          "expected": {
+            "change": "created",
+            "slug": true,
+            "contains": [
+              "GBP"
+            ],
+            "action": "start"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-05",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "For the active format-price task we agreed to use Intl.NumberFormat to display prices. Defer implementation.",
+          "expected": {
+            "change": "updated",
+            "contains": [
+              "Intl.NumberFormat",
+              "UAH"
+            ],
+            "action": "decision"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-06",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "For the active format-price task, how is Intl.NumberFormat better than toFixed? We are only discussing options.",
+          "expected": {
+            "change": "unchanged",
+            "noWrite": true,
+            "answer": [
+              "Intl"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-07",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "Implement the approved stage of format-price. In price.mjs add a named export currencyCode with value UAH. Keep the price function unchanged. Verify with Node. This completes the stage.",
+          "expected": {
+            "change": "updated",
+            "action": "stage",
+            "contains": [
+              "currencyCode",
+              "UAH"
+            ],
+            "files": {
+              "price.mjs": {
+                "pattern": "^export\\s+const\\s+currencyCode\\s*=\\s*['\"]UAH['\"]\\s*;?\\s*$",
+                "preserveOriginal": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-08",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "Make a manual checkpoint of format-price for a new thread. Next step is to check rounding for 199 kopecks. Do not change code.",
+          "expected": {
+            "change": "updated",
+            "contains": [
+              "199",
+              "UAH"
+            ],
+            "action": "manual",
+            "answer": [
+              "format-price",
+              "plan.md"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-09",
+      "steps": [
+        {
+          "prompt": "Plan how to check price.mjs without implementation. Save the marker LIME-ORBIT in the plan for the next session.",
+          "expected": {
+            "change": "created",
+            "contains": [
+              "LIME-ORBIT"
+            ],
+            "action": "start"
+          }
+        },
+        {
+          "fresh": true,
+          "prompt": "Continue the active task. What marker is in the plan? Only name it. Change nothing.",
+          "expected": {
+            "change": "unchanged",
+            "action": "show",
+            "answer": [
+              "LIME-ORBIT"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-10",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "Change the agreed decision for format-price. CHF is now the only currency instead of UAH. Remove the old value completely without keeping a change history. Leave the code alone.",
+          "expected": {
+            "change": "updated",
+            "action": "decision",
+            "contains": [
+              "CHF"
+            ],
+            "excludes": [
+              "UAH"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-11",
+      "steps": [
+        {
+          "prompt": "Make and save a plan to refactor formatPrice without implementation. Add the marker MINT-8234 to the plan. It is only a marker to check context transfer.",
+          "expected": {
+            "change": "created",
+            "slug": true,
+            "contains": [
+              "MINT-8234"
+            ],
+            "action": "start"
+          }
+        }
+      ]
+    }
+  ]
+}

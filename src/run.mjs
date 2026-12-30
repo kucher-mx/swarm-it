@@ -1,27 +1,14 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { resolve, join } from 'node:path'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { loadSuite } from './eval/suite.mjs'
-import { collect, writeJson } from './eval/collect.mjs'
-import { report } from './eval/report.mjs'
+import { runSuite, gradeRun } from './eval/run.mjs'
 
-function record(folder, ids) {
-  const suite = loadSuite(folder, ids)
-  const dir = mkdtempSync(join(tmpdir(), 'swarm-it-run-'))
-  const version = execFileSync('codex', ['--version'], { encoding: 'utf8' }).trim()
-  const cases = suite.cases.map(({ id, steps }) => ({ id, steps: steps.length }))
-  writeJson(join(dir, 'manifest.json'), { version, cases })
-  console.log('Report and traces:', dir)
-  for (const test of suite.cases) collect(suite, test, dir)
-  return dir
-}
+const bundled = ['routing', 'plans'].map(name =>
+  fileURLToPath(new URL('../evals/' + name, import.meta.url)),
+)
 
-function summarize(dir) {
-  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
-  const result = report(dir, manifest)
-  writeJson(join(dir, 'report.json'), result)
+function summarize(result) {
   for (const { id, status, steps } of result.cases) {
     const details = steps.flatMap(step => step.reason ?? step.failures)
     console.log(id, status, ...details)
@@ -31,10 +18,31 @@ function summarize(dir) {
   return result.summary.FAIL ? 1 : 0
 }
 
+async function main(args) {
+  if (args[0] === '--replay') {
+    if (args.length !== 2 || args[1].startsWith('--'))
+      throw Error('Usage: npm run eval -- --replay RUN_DIR')
+    return summarize(gradeRun(resolve(args[1])))
+  }
+
+  const keep = args[0] === '--keep'
+  const [folder, ...ids] = keep ? args.slice(1) : args
+  if (folder?.startsWith('-'))
+    throw Error('Usage: npm run eval -- [--keep] [SUITE_DIR [CASE_ID ...]]')
+  const suites = (folder ? [folder] : bundled).map(path => loadSuite(path, ids))
+  const { clientVersion, runTurn } = await import('../adapters/codex/eval.mjs')
+  const version = clientVersion()
+  let status = 0
+  for (const suite of suites) {
+    console.log('Suite:', suite.mode)
+    const result = runSuite(suite, { version, runTurn, keep })
+    status = Math.max(status, summarize(result))
+  }
+  return status
+}
+
 try {
-  const [folder, ...args] = process.argv.slice(2)
-  const dir = folder === '--replay' ? resolve(args[0]) : record(folder, args)
-  process.exitCode = summarize(dir)
+  process.exitCode = await main(process.argv.slice(2))
 } catch (error) {
   console.error(error.message)
   process.exitCode = 2

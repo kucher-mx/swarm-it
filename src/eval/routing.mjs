@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 // The routing probe only allows one complete file per cat invocation.
 function readPath(item, files) {
   if (item.exit_code !== 0 || item.status !== 'completed') throw Error('Command failed')
-  const command = item.command.replace(/^\S+\/(?:ba|z|da)?sh -lc (['"])(.*)\1$/, '$2')
+  const command = item.command.replace(/^\S+\/(?:ba|z|da)?sh -l?c (['"])(.*)\1$/, '$2')
   const match = /^cat (?:-- )?(?:\.\/)?((?:[\w-]+\/)*[\w.-]+)$/.exec(command)
   if (!match) throw Error('Unsupported command')
   const path = match[1]

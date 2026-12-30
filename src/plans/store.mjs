@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { hash } from './context.mjs'
 import { replaceFile, withLock } from './files.mjs'
@@ -15,6 +15,16 @@ export function validId(id) {
   )
 }
 
+function listTasks(root) {
+  const tasks = join(root, 'tasks')
+  if (!existsSync(tasks)) return []
+  return readdirSync(tasks, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && validId(entry.name))
+    .map(entry => entry.name)
+    .filter(id => existsSync(join(tasks, id, 'plan.md')))
+    .sort()
+}
+
 function writePlan(file, command, selected) {
   if (command.action === 'start') {
     if (existsSync(file)) throw Error('Task already exists. Use resume ' + command.id)
@@ -28,6 +38,8 @@ function writePlan(file, command, selected) {
 
 export function executePlan({ project, ref, root, binding }, command) {
   const { action, reason } = command
+  if (action === 'list')
+    return { project, ref, active: activeTask(binding), tasks: listTasks(root) }
   const task = action === 'show' ? activeTask(binding) : command.id
   if (!task) throw Error('No task selected. Use start ID or resume ID.')
   if (!validId(task)) throw Error('Expected a lowercase slug or Jira key')

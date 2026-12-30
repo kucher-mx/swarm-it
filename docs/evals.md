@@ -1,4 +1,14 @@
-# Evaluation contract
+# Regression tests
+
+Run `npm run eval` to check [routing](../evals/routing/suite.json) and [planning](../evals/plans/suite.json) with real Codex sessions. Use `npm test` for local checks without a model.
+
+## Add a case
+
+1. Add a unique ID and a list of steps to the matching `suite.json`. Each step has a prompt and an expected result.
+2. Put only synthetic project files under `project/`. The runner copies this folder for each case. The agent receives the prompt without the expected result.
+3. Run `npm test`. To check one case with Codex, use a command like `npm run eval -- evals/plans AC-09`.
+
+Use a separate folder outside the checkout for private suites.
 
 A suite contains a small text-only project/ fixture and a sibling suite.json. Keep prompts and answer keys outside project/. Use synthetic, trusted data. Traces can contain command output and the snapshots contain full fixture text, including the plan.
 
@@ -20,7 +30,7 @@ The routing prompt restricts reads to one relative cat command per file. The gra
 
 ## Plan suites
 
-Plan cases use workspace-write and the repository's AGENTS.md and plan CLI copied into the fixture. The copy pins storage to its own .swarm-it/. Reserve those paths for the runner. Each fixture supports one task and one binding. Optional named seeds create a starting plan before the first prompt.
+Plan cases use workspace-write. The runner renders instructions/planning.md as the fixture's AGENTS.md and copies the plan CLI to src/. The copy pins storage to a separate temporary directory under the home directory, granted via --add-dir. Snapshots show that storage under a virtual .swarm-it/ prefix. Reserve these paths for the runner. Each fixture supports one task and one binding. Optional named seeds create a starting plan before the first prompt.
 
 ```json
 {
@@ -58,7 +68,7 @@ Command checks recognize direct node src/plan.mjs calls with a revision in the o
 
 ## Results and replay
 
-The run directory contains manifest.json, report.json and one directory per case. Turn N produces N.json with prompt, expected checks and snapshots, N.jsonl with events, and N.err with diagnostics. Inspect these before changing a rule. Keep the original record when correcting a suite.
+By default the runner prints results and deletes its run directory after grading, including FAIL and UNKNOWN results. Use `npm run eval -- --keep evals/plans` to print the path and keep the evidence for replay. A saved directory contains manifest.json, report.json and one directory per case. Turn N produces N.json with prompt, expected checks and snapshots, N.jsonl with events, and N.err with diagnostics. Inspect these before changing a rule. Keep the original record when correcting a suite.
 
 Replay reads the saved checks and evidence. It replaces report.json without launching Codex. Older trace-only runs lack these snapshots and cannot be replayed directly.
 
@@ -66,4 +76,4 @@ Replay reads the saved checks and evidence. It replaces report.json without laun
 - FAIL means a checked outcome differed.
 - UNKNOWN means evidence was missing, the CLI failed or a trace could not be interpreted.
 
-Exit codes are 0 for all passing, 1 for failures and 2 for unknown results or setup errors. Temporary workspaces and runs remain local until cleaned up.
+Exit codes are 0 for all passing, 1 for failures and 2 for unknown results or setup errors. The runner removes case workspaces and temporary plan stores on return or handled errors. A killed process can leave swarm-it-project-* or ~/.swarm-it-eval-* behind. A forced stop can also leave a run folder. Codex manages its own saved sessions for multi-turn cases. The runner does not delete chat history. Never use real client data. For strict isolation use a separate test profile and OS account. Prompt instructions alone cannot enforce isolation.

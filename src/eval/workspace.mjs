@@ -1,8 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, lstatSync, mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, basename, relative } from 'node:path'
+import {
+  rmSync,
+  cpSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+} from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { planningGuide } from '../runtime.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -12,13 +21,13 @@ function includeFixture(path) {
   return true
 }
 
-// Pin storage inside the copy even if the CLI filters inherited environment variables.
-function installPlans(cwd, seed) {
-  cpSync(join(repository, 'AGENTS.md'), join(cwd, 'AGENTS.md'))
+// Pin storage outside the project even if the CLI filters inherited environment variables.
+function installPlans(cwd, storage, seed) {
+  writeFileSync(join(cwd, 'AGENTS.md'), planningGuide('node src/plan.mjs'))
   cpSync(join(repository, 'src/plans'), join(cwd, 'src/plans'), { recursive: true })
   const cli = readFileSync(join(repository, 'src/plan.mjs'), 'utf8')
   if (!cli.startsWith('#!')) throw Error('Cannot pin test storage')
-  const pin = 'process.env.SWARM_IT_HOME = ' + JSON.stringify(join(cwd, '.swarm-it'))
+  const pin = 'process.env.SWARM_IT_HOME = ' + JSON.stringify(storage)
   writeFileSync(join(cwd, 'src/plan.mjs'), cli.replace(/^#!.*$/m, pin))
   if (seed)
     execFileSync(process.execPath, ['src/plan.mjs', 'start', seed.id], {
@@ -27,25 +36,40 @@ function installPlans(cwd, seed) {
     })
 }
 
-export function workspace(suite, test) {
+export function withWorkspace(suite, test, run) {
   const cwd = mkdtempSync(join(tmpdir(), 'swarm-it-project-'))
-  cpSync(suite.project, cwd, { recursive: true, filter: includeFixture })
-  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd })
-  if (suite.mode === 'plans') installPlans(cwd, suite.seeds?.[test.seed])
-  return cwd
+  let storage
+  try {
+    cpSync(suite.project, cwd, { recursive: true, filter: includeFixture })
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd })
+    if (suite.mode === 'plans') {
+      // The OS temporary directory can already be writable in workspace-write.
+      storage = mkdtempSync(join(homedir(), '.swarm-it-eval-'))
+      installPlans(cwd, storage, suite.seeds?.[test.seed])
+    }
+    return run(cwd, storage)
+  } finally {
+    if (storage) rmSync(storage, { recursive: true, force: true })
+    rmSync(cwd, { recursive: true, force: true })
+  }
 }
 
-export function snapshot(cwd) {
+export function snapshot(cwd, storage) {
   const files = {}
-  function visit(dir) {
+  function visit(dir, prefix) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === '.git') continue
+      if (dir === cwd && entry.name === '.git') continue
+      if (dir === cwd && storage && entry.name === '.swarm-it')
+        throw Error('Unexpected in-project storage')
+      const key = join(prefix, entry.name)
       const file = join(dir, entry.name)
-      if (entry.isDirectory()) visit(file)
-      else if (entry.isFile()) files[relative(cwd, file)] = readFileSync(file, 'utf8')
+      if (entry.isDirectory()) visit(file, key)
+      else if (entry.isFile()) files[key] = readFileSync(file, 'utf8')
       else throw Error('Unexpected fixture entry ' + entry.name)
     }
   }
-  visit(cwd)
+  visit(cwd, '')
+  // Preserve the replay format without placing plans in the repository.
+  if (storage) visit(storage, '.swarm-it')
   return files
 }

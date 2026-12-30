@@ -1,54 +1,216 @@
 # swarm-it
 
-Two tools for coding agents. The plan CLI carries decisions across sessions. The eval runner checks how agents follow instructions by comparing traces and project files.
+Save a task plan in one chat and continue in another. The plan is a Markdown file on your computer. It holds the goal, decisions, progress and next steps. It does not record your chats or run in the background.
 
-Requires Node.js 22+ and Git. Live evaluations also require an authenticated Codex CLI on PATH. No npm packages to install.
+You need Git, Node.js 22 or later and a shell that supports `sh`. Tested on macOS. You can use the planner without an AI client. There are no packages to install.
 
-## Commands
+## Start here
 
-| Command | Purpose |
-| --- | --- |
-| `npm test` | Run offline tests |
-| `npm run --silent plan -- show` | Read the active plan and revision |
-| `npm run eval -- /path/to/suite` | Run a trusted suite with Codex |
-| `npm run eval -- /path/to/suite AC-03` | Run one case |
-| `npm run eval -- --replay /path/to/run` | Regrade recorded evidence offline |
-
-Local suites, drafts and reports belong in the ignored lab/ directory. The runner prints its temporary output directory. Live runs use Codex quota.
-
-## Implementation map
-
-Start with the entry point for the behavior you want to change.
-
-| Concern | Location |
-| --- | --- |
-| Agent instructions and checkpoint triggers | [AGENTS.md](AGENTS.md) |
-| Plan commands and stdin | [src/plan.mjs](src/plan.mjs) |
-| Git identity, selection and revision checks | [context](src/plans/context.mjs), [store](src/plans/store.mjs) |
-| Atomic writes and locks | [files](src/plans/files.mjs) |
-| Live runs and replay | [src/run.mjs](src/run.mjs) |
-| Case validation and fixture setup | [suite](src/eval/suite.mjs), [workspace](src/eval/workspace.mjs) |
-| Turn recording and process flags | [collect](src/eval/collect.mjs), [codex](src/eval/codex.mjs) |
-| Evidence parsing and results | [trace](src/eval/trace.mjs), [report](src/eval/report.mjs) |
-| Pure checks | [routing](src/eval/routing.mjs), [plans](src/eval/plans.mjs) |
-
-See [suite format and evidence](docs/evals.md) to add a case or diagnose a failed check.
-
-## Plan CLI
-
-Run from this repository. Supply the complete Markdown on stdin for start and save. Use a lowercase slug or a Jira key. The revision must come from the exact version you edited.
+Open the swarm-it folder. Replace the example path if you keep it somewhere else.
 
 ```sh
-node src/plan.mjs start refactor-card < draft.md
-node src/plan.mjs show
-node src/plan.mjs save refactor-card "$REVISION" decision < updated.md
-node src/plan.mjs resume refactor-card
+cd ~/code/myProjects/swarm-it
+./swarm-it help
 ```
 
-The agent requests checkpoints for decisions, stage completion and manual handoffs. There is no background monitor. Use `decision`, `stage` or `manual` for the save reason.
+| I want to | Where to start |
+| --- | --- |
+| Use Codex Desktop | [Connect Codex](#connect-codex) |
+| Use another agent | [Share the guide](#share-the-guide) |
+| Try the planner without AI | [Work from the terminal](#work-from-the-terminal) |
+| Apply changes to rules or code | [Update swarm-it](#update-swarm-it) |
+| Understand what stays on disk | [Files and cleanup](#files-and-cleanup) |
+| See what works and what comes next | [Roadmap](#roadmap) |
 
-Plans live in `~/.swarm-it/projects/PROJECT/tasks/ID/plan.md`. Set SWARM_IT_HOME to change the storage root. Writes require access to that path.
+## Connect Codex
 
-GitHub URLs resolve to the normalized owner and repository. Other repositories use the common Git directory. Moving a local clone or changing its remote may change the project key.
+Run these commands in the swarm-it folder, or ask Codex to run them there.
 
-Selection belongs to a worktree and branch, or to a detached commit. Threads sharing that checkout share the selection. Use resume to switch tasks. The CLI checks both the selection and content revision before saving. Worktree and task locks serialize cooperating writers. After an interrupted write, check for active writers before removing a stale lock directory.
+```sh
+./swarm-it codex preview
+./swarm-it codex sync
+./swarm-it codex status
+```
+
+1. Check the file and instructions shown by `preview`. This step changes nothing.
+2. Run `sync` to install or update the planner. It backs up your profile instructions before changing them. Running it again with the same files does not add another block.
+3. If you see `active`, open a new chat in the Git project you want to work on.
+
+### Try two chats
+
+In the first chat, ask for a plan.
+
+> Save a plan called refactor-product-card. Keep the current API. Do not change the code yet. Show the task ID and plan path.
+
+After you agree on a change, ask the agent to save it.
+
+> We agreed to move price formatting into a separate function. Update the plan only.
+
+Open a new chat in the same working folder on the same branch.
+
+> Read the current plan and tell me what we agreed on. Do not change any files.
+
+The agent should find both decisions. In another worktree, ask it to resume `refactor-product-card` by name.
+
+The rules ask the agent to save agreed decisions, completed stages and explicit checkpoints. Questions and small edits do not need a plan. Saving a plan does not grant permission to implement it. The agent decides when to run the commands. Ask it to run `plan show` to verify a save.
+
+## Share the guide
+
+```sh
+./swarm-it guide
+```
+
+Give the output to an agent that can run shell commands in your project. It includes the full path to your local planner. Agents can share a plan if they can access the same project and storage folder.
+
+Only Codex has an automatic setup command. There is no Claude Code adapter yet. We have not tested Claude Code. There is no published npm package or supported npx command.
+
+## Work from the terminal
+
+Open the Git project that owns the task. Running the planner in the swarm-it folder will select swarm-it itself. The variable below is a shortcut for the current terminal session.
+
+```sh
+SWARM="$HOME/code/myProjects/swarm-it/swarm-it"
+"$SWARM" plan list
+printf '%s\n' '# Product card' 'Keep the current API.' | "$SWARM" plan start refactor-product-card
+"$SWARM" plan show
+```
+
+A new project has an empty list. The output from `show` includes the task ID, file path, plan text and a revision that identifies the current text.
+
+| Command after `"$SWARM" plan` | What it does |
+| --- | --- |
+| `list` | Show task IDs and the current selection without switching tasks |
+| `show` | Read the selected plan |
+| `start ID` | Create and select a task. Supply the full plan through standard input |
+| `resume ID` | Select an existing task. A missing task stays missing |
+| `save ID REVISION REASON` | Replace the entire plan with the text from standard input |
+
+To update the example, run the first line. Copy the returned revision into the second command in place of `REVISION`.
+
+```sh
+"$SWARM" plan resume refactor-product-card
+printf '%s\n' '# Product card' 'Keep the current API.' 'Extract price formatting.' |
+  "$SWARM" plan save refactor-product-card REVISION decision
+```
+
+Use `decision` for an agreement, `stage` for a completed step or `manual` for a requested checkpoint. **Every save replaces the full plan.** The planner does not keep a version history.
+
+## Rules and limits
+
+- Use the primary Jira key, such as `SHOP-123`, or a local ID such as `refactor-product-card`. Use lowercase English letters, digits and single hyphens for local IDs. The planner does not fetch Jira tickets.
+- Two chats on the same branch in the same working folder share a selection. Switching tasks in one chat changes the selection for both. Use separate Git worktrees for parallel tasks.
+- Each task ID has one plan per project. Branches and worktrees can share that plan. If another writer saves first, read the latest text and merge your changes before saving again.
+- Standard GitHub SSH and HTTPS origin URLs let local clones share plans. Other projects use the path of the shared Git directory. Moving such a clone can change its identity. With a detached HEAD, the selection uses the commit.
+- Keep secrets and transcripts out of plans. There is no automatic backup of plans or sync between computers.
+- If a write fails, report it. Do not put a backup plan in the project. Connecting Codex does not expand sandbox permissions.
+
+## Update swarm-it
+
+Codex uses an installed copy. Edit the source files in this checkout. Run the following commands here, then open a new chat after the status reads `active`. You do not need to commit or push.
+
+```sh
+npm test
+./swarm-it codex preview
+./swarm-it codex sync
+./swarm-it codex status
+```
+
+| What changed | What to do |
+| --- | --- |
+| [Planning rules](instructions/planning.md) | Sync Codex. Give other agents the new output of `guide` |
+| [Codex routing rule](adapters/codex/global.md) | Sync Codex |
+| [Plan commands](src/plan.mjs), [storage code](src/plans/) or the Node path | Sync Codex. The local command uses the current code on its next run |
+| Docs, tests, evals, project AGENTS.md or diagnostics | No sync needed |
+
+## Files and cleanup
+
+| Location | What it holds |
+| --- | --- |
+| `~/.swarm-it/projects/.../tasks/ID/plan.md` | Your plan. Keep it when moving to another computer |
+| `~/.swarm-it/projects/.../state/` | The selected task for each worktree and branch. Old selections stay on disk |
+| `~/.codex/.swarm-it/` | Installed releases, profile backups and the activation record. Avoid manual edits |
+| `swarm-it-run-*` in the system temporary folder | Temporary eval output. The runner deletes it unless you use `--keep` |
+
+Use `SWARM_IT_HOME` for a different plan store or `CODEX_HOME` for a different profile. To disconnect Codex, run `./swarm-it codex remove`. This removes the managed rule and activation record. It keeps plans, old releases and backups. Do not delete folders by pattern while other sessions may use them.
+
+## Troubleshooting
+
+| Message | Meaning |
+| --- | --- |
+| `inactive` | This profile has no active setup. Check the target with `preview` |
+| `update available` | The checkout and installed copy differ. Review the change and run `sync` |
+| `No task selected` | Use `list`, then `resume` or `start` in this worktree and branch |
+| `Task already exists` | The ID is taken. Check the existing task before resuming |
+| `Active task changed` or `Stale revision` | Read the latest selection and plan before saving again |
+| `Managed block changed` | Someone edited the installed rule. The update stopped to protect those edits |
+
+See [Codex setup and diagnostics](docs/codex-integration.md) for `./swarm-it codex doctor` and backup details.
+
+## Development
+
+[swarm-it](swarm-it) routes commands. [src/plans](src/plans/) handles Git and files. [src/runtime.mjs](src/runtime.mjs) builds a planner release. [adapters/codex](adapters/codex/) connects Codex.
+
+### Check a change
+
+Run `npm test` for local checks. This validates the shared suites without calling a model.
+Run `npm run eval` when you want real Codex sessions. This uses your quota.
+
+| Command | What runs |
+| --- | --- |
+| `npm run eval` | Both shared suites in [evals](evals/) |
+| `npm run eval -- evals/plans` | Planning only |
+| `npm run eval -- evals/routing AC-05` | One routing case |
+| `npm run eval -- --keep evals/plans AC-09` | One case and a saved trace for debugging |
+| `npm run eval -- --replay /path/to/run` | A saved run without a model call |
+
+The runner prints the results and removes its temporary files, even when a check fails.
+Use `--keep` before the suite path to keep reports and traces outside the checkout.
+Delete saved runs when you finish debugging. See [how to add a case](docs/evals.md).
+
+## Roadmap
+
+### Foundation
+
+- [x] Use one local CLI to list, create, read, resume and save plans across chats.
+- [x] Keep plans outside the checkout. Track the selected task per worktree and branch. Reject stale writes.
+- [x] Share the planning guide across clients. Keep Codex setup, updates and removal in its adapter.
+- [x] Keep synthetic cases in Git. Run local checks without a model. Clean up live runs by default and keep traces on request.
+
+**Next milestone:** take one Jira task from analysis to a reviewable change with one agent. Start with the existing guide and CLI. Add a new tool only when a rule needs an action the agent cannot reliably perform on its own.
+
+### Next: instructions and skills
+
+- [ ] Define the steps from Jira to a pull request. Separate acceptance criteria, open questions, approved scope and checks. A request for a plan must stop before implementation.
+- [ ] Keep the global rule short. Load only the guides needed for the current step. Test both when to load a guide and when to skip it.
+- [ ] Keep task progress in the plan. For decisions that affect future tasks, record the reason, alternatives and trade-offs in an architecture decision record (ADR). Keep personal notes separate from team-approved decisions.
+- [ ] Start with a read-only review skill. Give it the requirements, relevant decisions and diff. Ask for concrete defects, evidence and missing tests. Review third-party skills before adopting them.
+- [ ] Add focused skills for testing, simplifying code and preparing a PR as recurring needs appear. Preserve public behavior and remove unrelated changes.
+- [ ] Explain complex changes with a short before-and-after diagram. Keep project text in plain English and reply in the user's language.
+- [ ] Add a regression case for each new behavior. Compare the result with the previous version before changing the shared rules.
+
+### Later: optional agent roles
+
+One agent can perform several roles. Split the work when separate context, permissions or independent review make a difference.
+
+| Role | Input | Expected result |
+| --- | --- | --- |
+| Analyst | Jira issue, comments and relevant code | Requirements, unknowns and risks |
+| Planner | Requirements and existing decisions | Small steps, dependencies and checks |
+| Implementer | Approved step and files in scope | A focused change and a summary |
+| Tester | Acceptance criteria and changed behavior | Test results, failures and gaps |
+| Reviewer | Diff, requirements and constraints | Findings with file locations and evidence |
+| Coordinator | Task plan and reports from other roles | Resolve conflicts, verify the result and save the checkpoint |
+
+- [ ] Define each role's allowed tools and files. Pass only the goal, scope, constraints, relevant references and expected output. Keep one writer for the shared plan.
+- [ ] Run independent work in separate Git worktrees. Agree on shared interfaces first. Check for merge conflicts and run tests on the combined result.
+- [ ] Split large changes into small PRs. Use stacked PRs when a change depends on an earlier one. Keep human review for architecture, permissions and other high-risk changes.
+- [ ] Compare models on the same tasks using correctness, time and cost. Support a default model, role preferences and per-task overrides only where the client allows them. Report unavailable models and any fallback.
+
+### Later: hooks and client support
+
+- [ ] Use hooks for repeatable checks tied to a real event. Define the trigger, permissions and failure behavior. Keep a manual command for clients without that hook.
+- [ ] Check which features each client supports before adding automation. Keep model selection, agent launches and hook registration in the client adapter.
+- [ ] Add a Claude Code adapter when needed. Verify that a plan saved in one client can be resumed in the other.
+- [ ] Measure slow checks before optimizing CI. Keep quick local tests separate from live runs that use model quota.
+
+Ideas from [Tenacity's talk](https://www.youtube.com/watch?v=RalmNmestOU) include [splitting work](https://www.youtube.com/watch?v=RalmNmestOU&t=282s), [recording decisions](https://www.youtube.com/watch?v=RalmNmestOU&t=492s), [smaller reviews](https://www.youtube.com/watch?v=RalmNmestOU&t=634s) and [visual explanations](https://www.youtube.com/watch?v=RalmNmestOU&t=1176s).

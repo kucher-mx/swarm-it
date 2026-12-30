@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { loadSuite } from '../src/eval/suite.mjs'
@@ -40,7 +40,7 @@ test('a new thread can recover a seeded plan without seeing the expected answer'
       encoding: 'utf8',
     })
     const plan = JSON.parse(output)
-    assert.ok(plan.file.startsWith(join(cwd, '.swarm-it') + '/'))
+    assert.ok(plan.file.startsWith(input.storage + '/'))
     const events = [
       { type: 'thread.started', thread_id: randomUUID() },
       { type: 'turn.started' },
@@ -61,7 +61,10 @@ test('a new thread can recover a seeded plan without seeing the expected answer'
     return { message: prompt, raw }
   }
   collect(suite, suite.cases[0], dir, fakeTurn)
-  t.after(() => rmSync(inputs[0].cwd, { recursive: true, force: true }))
+  assert.equal(inputs[0].storage, inputs[1].storage)
+  assert.equal(inputs[0].storage.startsWith(inputs[0].cwd + '/'), false)
+  assert.equal(existsSync(inputs[0].storage), false)
+  assert.equal(existsSync(inputs[0].cwd), false)
   assert.deepEqual(
     inputs.map(input => input.thread),
     [undefined, undefined],
@@ -81,4 +84,22 @@ test('reject unknown checks before starting Codex', t => {
   const steps = [{ prompt: 'plan', expected: { change: 'created', typo: true } }]
   writeJson(join(dir, 'suite.json'), { mode: 'plans', cases: [{ id: 'case', steps }] })
   assert.throws(() => loadSuite(dir), /Invalid step/)
+})
+
+test('a failed turn removes both temporary directories and preserves the report folder', t => {
+  const dir = suiteDirectory(t)
+  const suite = { project: join(dir, 'project'), mode: 'plans' }
+  const scenario = { id: 'interrupted', steps: [{ prompt: 'Plan' }] }
+  let fixture
+  assert.throws(
+    () =>
+      collect(suite, scenario, dir, input => {
+        fixture = input
+        throw Error('Turn failed')
+      }),
+    /Turn failed/,
+  )
+  assert.equal(existsSync(fixture.cwd), false)
+  assert.equal(existsSync(fixture.storage), false)
+  assert.ok(existsSync(join(dir, scenario.id)))
 })
