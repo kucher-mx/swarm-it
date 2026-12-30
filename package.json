@@ -1,0 +1,10 @@
+{
+  "name": "swarm-it",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test evals/*.test.mjs",
+    "lab": "node evals/lab.mjs"
+  }
+}
