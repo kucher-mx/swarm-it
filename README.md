@@ -1,24 +1,35 @@
 # swarm-it
 
-Особистий harness для AI-агентів. Тут зберігаються інструкції, приклади задач і перевірки поведінки. Перший експеримент відповідає на питання, чи обирає агент документацію за метою роботи.
+Trace-based evaluation of Codex instruction routing. Runs trusted local suites and checks which guides Codex actually reads during task preparation.
 
-## Швидкий старт
+## Run
 
-Потрібні Git і Node.js 22+ з npm. Встановлювати пакети не потрібно.
+Requires Node.js 22+, Git, and an authenticated Codex CLI on PATH. Tested with codex-cli 0.180.0-alpha.5.1 on macOS. No package installation required.
 
 ```sh
 npm test
-npm run lab
-npm run lab -- 3
+npm run eval -- /path/to/suite
+npm run eval -- /path/to/suite CASE_ID
 ```
 
-Остання команда створить новий тимчасовий Git-проєкт і виведе запит для окремої сесії Codex. Вона не запускає модель і не змінює глобальні налаштування. Це копія файлів для експерименту, без ізоляції доступу до системи.
+The suite directory must contain a project/ directory with AGENTS.md and docs/*.md plus a sibling suite.json. Supply an array of cases with unique IDs. Each step contains a prompt and the expected list of **new reads** for that turn.
 
-## З чого почати
+```json
+[{"id":"CASE_ID","steps":[{"prompt":"Review the change","expected":["docs/review.md"]}]}]
+```
 
-- [Урок 02. Як перевірити роутер](lessons/02-routing-evals.md)
-- [Роутер з уроку 01](evals/routing/project/AGENTS.md)
-- [Сценарії та очікування](evals/routing/cases.mjs)
-- [Логіка оцінювання](evals/grade.mjs)
+Use an empty list for no new reads. Order within a step is ignored. Duplicate reads count. Only simple guide filenames with letters, digits, underscores and hyphens are supported.
 
-Кореневий AGENTS.md стосується розробки swarm-it. Приклад із Playwright працює в окремій копії навчального проєкту. Відповіді до сценаріїв туди не копіюються. Тести npm перевіряють оцінювач. Поведінку агента оцінюємо за журналом окремого запуску.
+## Execution contract
+
+Each case gets a new temporary Git project and Codex session. Steps within the case resume that session by ID. Only the project is copied. The CLI receives a preparation-only prompt and uses a read-only sandbox with web search disabled. The runner requests one relative cat command per file and checks the returned text against the file, ignoring surrounding whitespace. It counts reads under docs/ only. This evaluates guide selection under constrained conditions, not compliance with guide contents.
+
+Use synthetic, trusted projects. Separate working directories do not isolate the whole filesystem. Global agent instructions may still influence results. Live runs use your Codex quota. Single-step sessions are ephemeral. Multi-step sessions persist in Codex for resume. Temporary projects, JSONL traces, stderr logs and report.json remain local in the system temporary directory until cleaned up.
+
+## Results
+
+- PASS means observed reads match the expected list.
+- FAIL means missing, extra or repeated reads.
+- UNKNOWN means a failed command, unsupported tool or command format, incomplete evidence or a CLI error. Remaining steps of an unverified session are skipped.
+
+The runner prints the report directory at startup. Exit statuses are 0 for a passing run, 1 for mismatches and 2 for runs containing unknown cases. Invalid inputs and setup errors abort the run.

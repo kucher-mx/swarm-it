@@ -4,7 +4,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node --test evals/*.test.mjs",
-    "lab": "node evals/lab.mjs"
+    "test": "node --test",
+    "eval": "node src/run.mjs"
   }
 }

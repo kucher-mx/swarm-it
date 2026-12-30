@@ -1,6 +1,6 @@
 # Working on swarm-it
 
-- Keep the harness and the sample projects separate. Instructions inside a sample project apply to that project only.
-- Keep case expectations outside the sample project. Never include expected routes in prompts sent to the subject.
-- Use synthetic data. Keep real traces, personal notes and credentials out of git.
-- Run npm test after changing the grader or cases. Distinguish grader tests from observations of an actual agent.
+- Keep local suites, experiments, traces and personal notes outside this repository.
+- Pass only the current task to the evaluated agent. Never include expected reads.
+- Treat incomplete traces as unknown. Keep tests offline unless live evaluation is requested.
+- Run npm test after changing the runner or grader.
