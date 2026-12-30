@@ -33,3 +33,26 @@ Use synthetic, trusted projects. Separate working directories do not isolate the
 - UNKNOWN means a failed command, unsupported tool or command format, incomplete evidence or a CLI error. Remaining steps of an unverified session are skipped.
 
 The runner prints the report directory at startup. Exit statuses are 0 for a passing run, 1 for mismatches and 2 for runs containing unknown cases. Invalid inputs and setup errors abort the run.
+
+## Planned Mode
+
+The project instructions in AGENTS.md ask the agent to maintain a Markdown plan at agreed decisions, stage boundaries and explicit checkpoints. This is agent-driven. There is no background transcript monitor or close hook.
+
+Run from the root of this checkout. Use Node.js 22+ and Git. The plan command returns JSON including the path, content and revision.
+
+```sh
+# Start a new plan from a local Markdown draft
+node src/plan.mjs start refactor-card < draft.md
+# Retrieve the selected plan
+npm run --silent plan -- show
+# Select an existing plan in another worktree of the same project
+node src/plan.mjs resume refactor-card
+# Replace the complete plan using the revision returned with the draft
+node src/plan.mjs save refactor-card "$REVISION" manual < updated.md
+```
+
+- IDs are lowercase slugs or uppercase Jira keys. Save reasons are decision, stage and manual.
+- Plans live in ~/.swarm-it/projects/PROJECT/tasks/ID/plan.md. Set SWARM_IT_HOME for isolated runs. The workspace must permit writes there.
+- GitHub origins use a normalized owner and repository. Other repositories use a local key derived from the common Git directory. Changing the origin or moving a local-only repository can change the key.
+- Selection is scoped to the worktree Git directory and current branch (commit for detached HEAD). Threads on the same checkout and branch share the selection. Use explicit resume when switching tasks. There is no automatic binding to a chat ID.
+- Saves require the selected ID and a matching content revision. The CLI serializes cooperating writers with a per-task lock and replaces the plan atomically. If interrupted while holding a lock, confirm there is no active writer before removing the empty .writing directory.
