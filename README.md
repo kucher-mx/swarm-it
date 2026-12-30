@@ -1,58 +1,54 @@
 # swarm-it
 
-Trace-based evaluation of Codex instruction routing. Runs trusted local suites and checks which guides Codex actually reads during task preparation.
+Two tools for coding agents. The plan CLI carries decisions across sessions. The eval runner checks how agents follow instructions by comparing traces and project files.
 
-## Run
+Requires Node.js 22+ and Git. Live evaluations also require an authenticated Codex CLI on PATH. No npm packages to install.
 
-Requires Node.js 22+, Git, and an authenticated Codex CLI on PATH. Tested with codex-cli 0.180.0-alpha.5.1 on macOS. No package installation required.
+## Commands
 
-```sh
-npm test
-npm run eval -- /path/to/suite
-npm run eval -- /path/to/suite CASE_ID
-```
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run offline tests |
+| `npm run --silent plan -- show` | Read the active plan and revision |
+| `npm run eval -- /path/to/suite` | Run a trusted suite with Codex |
+| `npm run eval -- /path/to/suite AC-03` | Run one case |
+| `npm run eval -- --replay /path/to/run` | Regrade recorded evidence offline |
 
-The suite directory must contain a project/ directory with AGENTS.md and docs/*.md plus a sibling suite.json. Supply an array of cases with unique IDs. Each step contains a prompt and the expected list of **new reads** for that turn.
+Local suites, drafts and reports belong in the ignored lab/ directory. The runner prints its temporary output directory. Live runs use Codex quota.
 
-```json
-[{"id":"CASE_ID","steps":[{"prompt":"Review the change","expected":["docs/review.md"]}]}]
-```
+## Implementation map
 
-Use an empty list for no new reads. Order within a step is ignored. Duplicate reads count. Only simple guide filenames with letters, digits, underscores and hyphens are supported.
+Start with the entry point for the behavior you want to change.
 
-## Execution contract
+| Concern | Location |
+| --- | --- |
+| Agent instructions and checkpoint triggers | [AGENTS.md](AGENTS.md) |
+| Plan commands and stdin | [src/plan.mjs](src/plan.mjs) |
+| Git identity, selection and revision checks | [context](src/plans/context.mjs), [store](src/plans/store.mjs) |
+| Atomic writes and locks | [files](src/plans/files.mjs) |
+| Live runs and replay | [src/run.mjs](src/run.mjs) |
+| Case validation and fixture setup | [suite](src/eval/suite.mjs), [workspace](src/eval/workspace.mjs) |
+| Turn recording and process flags | [collect](src/eval/collect.mjs), [codex](src/eval/codex.mjs) |
+| Evidence parsing and results | [trace](src/eval/trace.mjs), [report](src/eval/report.mjs) |
+| Pure checks | [routing](src/eval/routing.mjs), [plans](src/eval/plans.mjs) |
 
-Each case gets a new temporary Git project and Codex session. Steps within the case resume that session by ID. Only the project is copied. The CLI receives a preparation-only prompt and uses a read-only sandbox with web search disabled. The runner requests one relative cat command per file and checks the returned text against the file, ignoring surrounding whitespace. It counts reads under docs/ only. This evaluates guide selection under constrained conditions, not compliance with guide contents.
+See [suite format and evidence](docs/evals.md) to add a case or diagnose a failed check.
 
-Use synthetic, trusted projects. Separate working directories do not isolate the whole filesystem. Global agent instructions may still influence results. Live runs use your Codex quota. Single-step sessions are ephemeral. Multi-step sessions persist in Codex for resume. Temporary projects, JSONL traces, stderr logs and report.json remain local in the system temporary directory until cleaned up.
+## Plan CLI
 
-## Results
-
-- PASS means observed reads match the expected list.
-- FAIL means missing, extra or repeated reads.
-- UNKNOWN means a failed command, unsupported tool or command format, incomplete evidence or a CLI error. Remaining steps of an unverified session are skipped.
-
-The runner prints the report directory at startup. Exit statuses are 0 for a passing run, 1 for mismatches and 2 for runs containing unknown cases. Invalid inputs and setup errors abort the run.
-
-## Planned Mode
-
-The project instructions in AGENTS.md ask the agent to maintain a Markdown plan at agreed decisions, stage boundaries and explicit checkpoints. This is agent-driven. There is no background transcript monitor or close hook.
-
-Run from the root of this checkout. Use Node.js 22+ and Git. The plan command returns JSON including the path, content and revision.
+Run from this repository. Supply the complete Markdown on stdin for start and save. Use a lowercase slug or a Jira key. The revision must come from the exact version you edited.
 
 ```sh
-# Start a new plan from a local Markdown draft
 node src/plan.mjs start refactor-card < draft.md
-# Retrieve the selected plan
-npm run --silent plan -- show
-# Select an existing plan in another worktree of the same project
+node src/plan.mjs show
+node src/plan.mjs save refactor-card "$REVISION" decision < updated.md
 node src/plan.mjs resume refactor-card
-# Replace the complete plan using the revision returned with the draft
-node src/plan.mjs save refactor-card "$REVISION" manual < updated.md
 ```
 
-- IDs are lowercase slugs or uppercase Jira keys. Save reasons are decision, stage and manual.
-- Plans live in ~/.swarm-it/projects/PROJECT/tasks/ID/plan.md. Set SWARM_IT_HOME for isolated runs. The workspace must permit writes there.
-- GitHub origins use a normalized owner and repository. Other repositories use a local key derived from the common Git directory. Changing the origin or moving a local-only repository can change the key.
-- Selection is scoped to the worktree Git directory and current branch (commit for detached HEAD). Threads on the same checkout and branch share the selection. Use explicit resume when switching tasks. There is no automatic binding to a chat ID.
-- Saves require the selected ID and a matching content revision. The CLI serializes cooperating writers with a per-task lock and replaces the plan atomically. If interrupted while holding a lock, confirm there is no active writer before removing the empty .writing directory.
+The agent requests checkpoints for decisions, stage completion and manual handoffs. There is no background monitor. Use `decision`, `stage` or `manual` for the save reason.
+
+Plans live in `~/.swarm-it/projects/PROJECT/tasks/ID/plan.md`. Set SWARM_IT_HOME to change the storage root. Writes require access to that path.
+
+GitHub URLs resolve to the normalized owner and repository. Other repositories use the common Git directory. Moving a local clone or changing its remote may change the project key.
+
+Selection belongs to a worktree and branch, or to a detached commit. Threads sharing that checkout share the selection. Use resume to switch tasks. The CLI checks both the selection and content revision before saving. Worktree and task locks serialize cooperating writers. After an interrupted write, check for active writers before removing a stale lock directory.

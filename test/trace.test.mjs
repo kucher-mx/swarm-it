@@ -1,15 +1,9 @@
-import test, { after } from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { inspect, grade } from '../src/trace.mjs'
-const cwd = mkdtempSync(join(tmpdir(), 'trace-test-'))
-after(() => rmSync(cwd, { recursive: true, force: true }))
-mkdirSync(join(cwd, 'docs'))
+import { evaluate } from '../src/eval/report.mjs'
+
+const thread = '12345678-1234-1234-1234-123456789012'
 const file = 'docs/sample.md'
-writeFileSync(join(cwd, file), 'hello')
-const id = '12345678-1234-1234-1234-123456789012'
 const read = {
   type: 'command_execution',
   id: 'a',
@@ -18,9 +12,9 @@ const read = {
   status: 'completed',
   aggregated_output: 'hello',
 }
-const trace = (...items) =>
-  [
-    { type: 'thread.started', thread_id: id },
+function trace(...items) {
+  return [
+    { type: 'thread.started', thread_id: thread },
     { type: 'turn.started' },
     ...items.map(item => ({ type: 'item.completed', item })),
     {
@@ -29,17 +23,25 @@ const trace = (...items) =>
     },
     { type: 'turn.completed' },
   ]
-    .map(x => JSON.stringify(x))
+    .map(event => JSON.stringify(event))
     .join('\n')
-test('verify successful output', () =>
-  assert.equal(grade(inspect(trace(read), cwd, id), [file]), 'PASS'))
-test('self-report is not a read', () => assert.equal(grade(inspect(trace(), cwd), [file]), 'FAIL'))
-test('no reads on a complete turn', () => assert.equal(grade(inspect(trace(), cwd), []), 'PASS'))
-test('unnecessary read', () => assert.equal(grade(inspect(trace(read), cwd), []), 'FAIL'))
-test('duplicate read', () =>
-  assert.equal(grade(inspect(trace(read, { ...read, id: 'b' }), cwd), [file]), 'FAIL'))
-test('wrong thread', () => assert.equal(grade(inspect(trace(), cwd, 'different'), []), 'UNKNOWN'))
-for (const [name, raw] of Object.entries({
+}
+function status(raw, expected = [], previous) {
+  return evaluate(raw, { mode: 'routing', before: { [file]: 'hello' }, expected }, previous).status
+}
+
+const routes = [
+  ['verified output', trace(read), [file], 'PASS'],
+  ['self-report is not a read', trace(), [file], 'FAIL'],
+  ['no reads on a complete turn', trace(), [], 'PASS'],
+  ['unnecessary read', trace(read), [], 'FAIL'],
+  ['duplicate read', trace(read, { ...read, id: 'b' }), [file], 'FAIL'],
+]
+for (const [name, raw, expected, result] of routes) {
+  test(name, () => assert.equal(status(raw, expected), result))
+}
+
+const incomplete = {
   failed: trace({ ...read, exit_code: 1 }),
   unsupported: trace({ ...read, command: 'head docs/sample.md' }),
   partial: trace({ ...read, aggregated_output: 'he' }),
@@ -47,7 +49,15 @@ for (const [name, raw] of Object.entries({
   malformed: 'not json',
   tool: trace({ type: 'mcp_tool_call' }),
   missing: trace({ ...read, command: 'cat docs/missing.md' }),
-}))
-  test(name, () => assert.equal(grade(inspect(raw, cwd), []), 'UNKNOWN'))
-test('exec without command evidence', () =>
-  assert.equal(grade(inspect(trace({ type: 'tool_call', tool: 'exec' }), cwd), []), 'UNKNOWN'))
+  'exec without command evidence': trace({ type: 'tool_call', tool: 'exec' }),
+}
+for (const [name, raw] of Object.entries(incomplete)) {
+  test(name, () => assert.equal(status(raw), 'UNKNOWN'))
+}
+test('wrong thread', () => assert.equal(status(trace(), [], 'different'), 'UNKNOWN'))
+test('a fresh turn cannot reuse the original thread', () => {
+  assert.equal(
+    evaluate(trace(), { mode: 'routing', fresh: true, expected: [] }, thread).status,
+    'UNKNOWN',
+  )
+})
