@@ -4,6 +4,7 @@ import { validId } from '../plans/store.mjs'
 
 const planFields = [
   'change',
+  'skill',
   'action',
   'slug',
   'task',
@@ -26,6 +27,8 @@ function validFileRule(rule) {
 function validPlan(expected) {
   if (!planChanges.includes(expected?.change)) return false
   if (Object.keys(expected).some(key => !planFields.includes(key))) return false
+  if (expected.skill !== undefined && !['implement', 'review'].includes(expected.skill))
+    return false
   if (expected.action !== undefined && !actions.includes(expected.action)) return false
   for (const key of ['contains', 'excludes', 'answer']) {
     if (

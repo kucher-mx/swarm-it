@@ -11,7 +11,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { planningGuide } from '../runtime.mjs'
+import { fullGuide, skillFiles } from '../runtime.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -23,7 +23,8 @@ function includeFixture(path) {
 
 // Pin storage outside the project even if the CLI filters inherited environment variables.
 function installPlans(cwd, storage, seed) {
-  writeFileSync(join(cwd, 'AGENTS.md'), planningGuide('node src/plan.mjs'))
+  writeFileSync(join(cwd, 'AGENTS.md'), fullGuide('node src/plan.mjs', '.'))
+  for (const file of skillFiles) cpSync(join(repository, file), join(cwd, file))
   cpSync(join(repository, 'src/plans'), join(cwd, 'src/plans'), { recursive: true })
   const cli = readFileSync(join(repository, 'src/plan.mjs'), 'utf8')
   if (!cli.startsWith('#!')) throw Error('Cannot pin test storage')

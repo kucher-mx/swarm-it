@@ -54,13 +54,38 @@ The agent should find both decisions. In another worktree, ask it to resume `ref
 
 The rules ask the agent to save agreed decisions, completed stages and explicit checkpoints. Questions and small edits do not need a plan. Saving a plan does not grant permission to implement it. The agent decides when to run the commands. Ask it to run `plan show` to verify a save.
 
+## Personal workflow
+
+- [Personal defaults](instructions/global.md) apply across projects. They cover communication, scope and permission to publish.
+- [Workflow](instructions/workflow.md) tells the agent how far to go. Start with a task link or a problem description. Analysis, review and a PR draft each have their own stopping point.
+- [Planning](instructions/planning.md) handles the saved state of a task. Codex loads the workflow and plan commands together when needed.
+
+For multi-step work, the agent must show the plan and wait for your approval before editing project files. This applies even if you start with “Implement this feature.” A change to the agreed scope needs fresh approval. This is an instruction to the agent, not a file lock.
+
+For example, “Review this change” calls for findings only. “I approve this plan. Implement it and draft a PR” allows the agreed changes and checks. It does not allow a push or publication.
+
+### How skills work
+
+The workflow names the exact files to read. You can describe the job in your own words.
+
+| Request | What the agent should do |
+| --- | --- |
+| “Plan this change.” | Save the plan and wait. Skip both skills. |
+| “I approve the plan. Implement it.” | Read [implement](skills/implement/SKILL.md), make focused edits and check the result. |
+| “Add this one export.” | Read implement and check the small edit without creating a plan. |
+| “Review my changes.” | Read [review](skills/review/SKILL.md), inspect local changes and report defects without edits. |
+
+Review accepts local changes or a Git range such as `main..HEAD`. It loads [specific checks](skills/review/references/) as needed. A remote PR link alone needs a checkout and a resolved range. A reviewer can delegate once if permitted. If you require independent review and it is unavailable, the review stops.
+
+Codex sync copies these files into a private release. It does not register new slash commands, replace installed skills or turn them off. Other instructions can still apply. Edits to an original skill outside swarm-it do not update our copy.
+
 ## Share the guide
 
 ```sh
 ./swarm-it guide
 ```
 
-Give the output to an agent that can run shell commands in your project. It includes the full path to your local planner. Agents can share a plan if they can access the same project and storage folder.
+Give the output to an agent that can run shell commands in your project. It includes the local paths to the planner and skill files. The agent needs read access to those paths. Agents can share a plan if they can access the same project and storage folder.
 
 Only Codex has an automatic setup command. There is no Claude Code adapter yet. We have not tested Claude Code. There is no published npm package or supported npx command.
 
@@ -97,7 +122,7 @@ Use `decision` for an agreement, `stage` for a completed step or `manual` for a 
 
 ## Rules and limits
 
-- Use the primary Jira key, such as `SHOP-123`, or a local ID such as `refactor-product-card`. Use lowercase English letters, digits and single hyphens for local IDs. The planner does not fetch Jira tickets.
+- Use the primary task key, such as `SHOP-123`, or a local ID such as `refactor-product-card`. Use lowercase English letters, digits and single hyphens for local IDs. For an unsupported key such as `#42`, use a local ID and keep the link in the plan. The planner does not fetch tasks.
 - Two chats on the same branch in the same working folder share a selection. Switching tasks in one chat changes the selection for both. Use separate Git worktrees for parallel tasks.
 - Each task ID has one plan per project. Branches and worktrees can share that plan. If another writer saves first, read the latest text and merge your changes before saving again.
 - Standard GitHub SSH and HTTPS origin URLs let local clones share plans. Other projects use the path of the shared Git directory. Moving such a clone can change its identity. With a detached HEAD, the selection uses the commit.
@@ -117,7 +142,8 @@ npm test
 
 | What changed | What to do |
 | --- | --- |
-| [Planning rules](instructions/planning.md) | Sync Codex. Give other agents the new output of `guide` |
+| [Personal defaults](instructions/global.md), [workflow](instructions/workflow.md) or [planning rules](instructions/planning.md) | Sync Codex. Give other agents the new output of `guide` |
+| [Skills](skills/) or their references | Sync Codex and open a new chat. The portable guide points to the source files directly. |
 | [Codex routing rule](adapters/codex/global.md) | Sync Codex |
 | [Plan commands](src/plan.mjs), [storage code](src/plans/) or the Node path | Sync Codex. The local command uses the current code on its next run |
 | Docs, tests, evals, project AGENTS.md or diagnostics | No sync needed |
@@ -176,16 +202,16 @@ Delete saved runs when you finish debugging. See [how to add a case](docs/evals.
 - [x] Share the planning guide across clients. Keep Codex setup, updates and removal in its adapter.
 - [x] Keep synthetic cases in Git. Run local checks without a model. Clean up live runs by default and keep traces on request.
 
-**Next milestone:** take one Jira task from analysis to a reviewable change with one agent. Start with the existing guide and CLI. Add a new tool only when a rule needs an action the agent cannot reliably perform on its own.
+**Next milestone:** take one task from analysis to a reviewable change with one agent. Start with the existing guide and CLI. Add a new tool only when a rule needs an action the agent cannot reliably perform on its own.
 
 ### Next: instructions and skills
 
-- [ ] Define the steps from Jira to a pull request. Separate acceptance criteria, open questions, approved scope and checks. A request for a plan must stop before implementation.
+- [x] Define the steps from a task to a pull request. Separate acceptance criteria, open questions, approved scope and checks. A request for a plan must stop before implementation.
 - [ ] Keep the global rule short. Load only the guides needed for the current step. Test both when to load a guide and when to skip it.
 - [ ] Keep task progress in the plan. For decisions that affect future tasks, record the reason, alternatives and trade-offs in an architecture decision record (ADR). Keep personal notes separate from team-approved decisions.
-- [ ] Start with a read-only review skill. Give it the requirements, relevant decisions and diff. Ask for concrete defects, evidence and missing tests. Review third-party skills before adopting them.
+- [x] Add a focused implementation skill and a read-only review skill. Give it the requirements, relevant decisions and diff. Ask for concrete defects, evidence and missing tests. Review third-party skills before adopting them.
 - [ ] Add focused skills for testing, simplifying code and preparing a PR as recurring needs appear. Preserve public behavior and remove unrelated changes.
-- [ ] Explain complex changes with a short before-and-after diagram. Keep project text in plain English and reply in the user's language.
+- [x] Explain complex changes with a short before-and-after diagram. Keep project text in plain English and reply in the user's language.
 - [ ] Add a regression case for each new behavior. Compare the result with the previous version before changing the shared rules.
 
 ### Later: optional agent roles
@@ -194,7 +220,7 @@ One agent can perform several roles. Split the work when separate context, permi
 
 | Role | Input | Expected result |
 | --- | --- | --- |
-| Analyst | Jira issue, comments and relevant code | Requirements, unknowns and risks |
+| Analyst | Task, comments and relevant code | Requirements, unknowns and risks |
 | Planner | Requirements and existing decisions | Small steps, dependencies and checks |
 | Implementer | Approved step and files in scope | A focused change and a summary |
 | Tester | Acceptance criteria and changed behavior | Test results, failures and gaps |

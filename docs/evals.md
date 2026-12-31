@@ -30,7 +30,7 @@ The routing prompt restricts reads to one relative cat command per file. The gra
 
 ## Plan suites
 
-Plan cases use workspace-write. The runner renders instructions/planning.md as the fixture's AGENTS.md and copies the plan CLI to src/. The copy pins storage to a separate temporary directory under the home directory, granted via --add-dir. Snapshots show that storage under a virtual .swarm-it/ prefix. Reserve these paths for the runner. Each fixture supports one task and one binding. Optional named seeds create a starting plan before the first prompt.
+Plan cases use workspace-write. The runner renders the shared personal defaults, workflow and plan commands as the fixture's AGENTS.md and copies the plan CLI to `src/` and the bundled guides to `skills/`. The copy pins storage to a separate temporary directory under the home directory, granted via --add-dir. Snapshots show that storage under a virtual .swarm-it/ prefix. Reserve these paths for the runner. Each fixture supports one task and one binding. Optional named seeds create a starting plan before the first prompt.
 
 ```json
 {
@@ -61,6 +61,7 @@ Plan cases use workspace-write. The runner renders instructions/planning.md as t
 | action | Evidence for start, show, resume or a save reason in a successful CLI command. |
 | noWrite | Reject observed start or save calls, including identical writes. |
 | contains, excludes | Case-sensitive substrings in the final plan. |
+| skill | Optional `implement` or `review`. A successful command must name the local skill file and show its complete text. Missing or truncated evidence gives UNKNOWN. This checks loading, not understanding. |
 | answer | Required substrings in the final response. |
 | files | Map of required changed paths to rules. Each rule has a multiline regular expression named pattern and optional preserveOriginal to require the original text as a contiguous substring. Other project edits fail. |
 

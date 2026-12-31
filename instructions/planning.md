@@ -1,8 +1,7 @@
-## swarm-it for Git projects
+## Task plans
 
-Use this workflow for planning, multi-stage work, checkpoints and continuation.
-Skip direct questions and small standalone edits. Follow project rules and user permissions.
-Planning or saving does not authorize implementation.
+Use these commands for requested plans, multi-step implementation, checkpoints and continuation.
+Skip writes for read-only requests. Saving a plan does not authorize implementation.
 
 ### Select a task
 
@@ -15,7 +14,7 @@ For the other commands below, replace only the final word `show`.
 
 - Check the active goal, branch, status and diff. Use `list` to find task IDs without switching.
 - Use `resume ID` for an explicitly named existing task. Never recreate a missing plan on resume.
-- For new work use `start ID` with the full Markdown plan on stdin. Only use a Jira key for the primary issue identified by URL or explicit assignment. Ignore control labels, examples and related issues. Otherwise use the requested local ID or generate a concise English kebab-case slug. Clarify ambiguous matches.
+- For new work use `start ID` with the full Markdown plan on stdin. Use a supported key such as SHOP-123 only for the primary task identified by a link or explicit assignment. For unsupported IDs such as #42, keep the link in the plan and use a local ID. Ignore control labels, examples and related issues. Otherwise use the requested local ID or generate a concise English kebab-case slug. Clarify ambiguous matches.
 
 ### Save progress
 

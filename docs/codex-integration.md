@@ -5,15 +5,17 @@
 ## What sync changes
 
 1. The adapter checks `CODEX_HOME` or uses `~/.codex`. A nonempty `AGENTS.override.md` takes priority over `AGENTS.md`. If an override hides an existing installation, setup stops.
-2. The [release builder](../src/runtime.mjs) reads `src/plan.mjs`, the top-level `.mjs` files in `src/plans/` and the [planning rules](../instructions/planning.md). Their contents and the Node path determine the release folder name. A change to the [routing rule](../adapters/codex/global.md) updates the profile block.
+2. The [release builder](../src/runtime.mjs) reads `src/plan.mjs`, the top-level `.mjs` files in `src/plans/`, the [workflow](../instructions/workflow.md), the [planning rules](../instructions/planning.md) and the files listed in `skillFiles`. Their contents and the Node path determine the release folder name. A change to the [personal defaults](../instructions/global.md) or [routing rule](../adapters/codex/global.md) updates the profile block.
 3. The [adapter](../adapters/codex/profile.mjs) checks the release files, backs up the previous profile text and updates the block between `swarm-it:begin` and `swarm-it:end`. It stops if someone edited the block by hand.
 4. New chats get the guide path. The guide includes the full path to Node. After changing Node versions, check the setup with `./swarm-it codex preview` and `./swarm-it codex status`.
 
 | Path inside the profile | Contents |
 | --- | --- |
-| `.swarm-it/releases/<version>/` | Installed guide and planner |
+| `.swarm-it/releases/<version>/` | Installed guide, planner, skills and review references |
 | `.swarm-it/backups/` | Previous profile text and file permissions. Keep these backups private |
 | `.swarm-it/activation.json` | Original instructions, target file and last installed block |
+
+When adding a new skill or reference, include its path in `skillFiles` and link it from the workflow or its parent skill. Sync copies only listed files. The guide points to this release, so older chats may keep using older rules.
 
 Sync leaves `config.toml`, PATH and project files alone. There is no automatic rollback to an older release.
 

@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { release, shellPath } from '../../src/runtime.mjs'
+import { personalDefaults, release, shellPath } from '../../src/runtime.mjs'
 
 const begin = '<!-- swarm-it:begin -->'
 const end = '<!-- swarm-it:end -->'
@@ -34,7 +34,7 @@ export function globalBlock(home = codexHome()) {
   const rules = readFileSync(new URL('./global.md', import.meta.url), 'utf8')
     .replace('{{GUIDE}}', () => guide)
     .trim()
-  return [begin, rules, end].join('\n')
+  return [begin, personalDefaults, '', rules, end].join('\n')
 }
 
 export function managedBlock(text) {

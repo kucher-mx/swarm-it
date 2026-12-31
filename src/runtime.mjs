@@ -1,5 +1,6 @@
 import { readFileSync, lstatSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { hash } from './plans/context.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -11,24 +12,40 @@ export function shellPath(path) {
   return "'" + path.replaceAll("'", "'\\''") + "'"
 }
 
-const template = read('instructions/planning.md')
+export const personalDefaults = read('instructions/global.md').trim()
+const template = read('instructions/workflow.md').trim() + '\n\n' + read('instructions/planning.md')
 
-export function planningGuide(cli) {
-  return template.replace('{{CLI}}', () => cli)
+// Pin only the skill entry points and their reviewed references.
+export const skillFiles = [
+  'skills/implement/SKILL.md',
+  'skills/review/SKILL.md',
+  'skills/review/references/engineering-passes.md',
+  'skills/review/references/solid-composition.md',
+  'skills/review/references/unidirectional-data-flow.md',
+]
+
+function planningGuide(cli, directory) {
+  const commandPath = name => shellPath(join(directory, 'skills', name, 'SKILL.md'))
+  const paths = { CLI: cli, IMPLEMENT: commandPath('implement'), REVIEW: commandPath('review') }
+  return template.replace(/{{(CLI|IMPLEMENT|REVIEW)}}/g, (_, key) => paths[key])
 }
 
-// Pin only the plan CLI and its dependencies. No live link to a working checkout.
+// Clients without a profile loader need the defaults in the same document.
+export function fullGuide(cli, directory = fileURLToPath(root)) {
+  return personalDefaults + '\n\n' + planningGuide(cli, directory)
+}
+
 export function release(directory) {
   const modules = readdirSync(new URL('src/plans/', root))
     .filter(name => name.endsWith('.mjs'))
     .sort()
     .map(name => 'src/plans/' + name)
-  const sources = ['src/plan.mjs', ...modules]
+  const sources = ['src/plan.mjs', ...modules, ...skillFiles]
   const files = Object.fromEntries(sources.map(path => [path, read(path)]))
   const version = hash(JSON.stringify([files, template, process.execPath])).slice(0, 16)
   const dir = join(directory, version)
   const cli = [process.execPath, join(dir, 'src/plan.mjs')].map(shellPath).join(' ')
-  files['plans.md'] = planningGuide(cli)
+  files['plans.md'] = planningGuide(cli, dir)
   return { dir, files }
 }
 

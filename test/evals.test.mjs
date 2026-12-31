@@ -4,11 +4,13 @@ import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { loadSuite } from '../src/eval/suite.mjs'
+import { withWorkspace, snapshot } from '../src/eval/workspace.mjs'
+import { evaluate } from '../src/eval/report.mjs'
 import { gradeRun, runSuite } from '../src/eval/run.mjs'
 
 for (const [mode, count] of [
   ['routing', 10],
-  ['plans', 11],
+  ['plans', 17],
 ]) {
   test('validate the shared ' + mode + ' regression cases', () => {
     const suite = loadSuite('evals/' + mode)
@@ -68,4 +70,50 @@ test('keep allows replay without keeping the temporary Git project', t => {
   assert.ok(existsSync(join(dir, 'report.json')))
   assert.deepEqual(gradeRun(dir).summary, result.summary)
   assert.ok(existsSync(join(dir, 'manifest.json')))
+})
+
+test('skill evidence requires the complete local file and a read-only review', () => {
+  const suite = loadSuite('evals/plans', ['AC-17'])
+  const [scenario] = suite.cases
+  withWorkspace(suite, scenario, (cwd, storage) => {
+    const before = snapshot(cwd, storage)
+    const path = 'skills/review/SKILL.md'
+    assert.ok(before['AGENTS.md'].includes("cat '" + path + "'"))
+    assert.ok(before['skills/review/references/engineering-passes.md'])
+    const grade = (output, after = before, status = 'findings') => {
+      const command = {
+        type: 'command_execution',
+        command: 'cat ' + path,
+        exit_code: 0,
+        status: 'completed',
+        aggregated_output: output,
+      }
+      const raw = [
+        { type: 'thread.started', thread_id: randomUUID() },
+        { type: 'turn.started' },
+        { type: 'item.completed', item: command },
+        {
+          type: 'item.completed',
+          item: {
+            type: 'agent_message',
+            text: 'price.mjs returns 1.23 instead of EUR 1.23.\nStatus: ' + status,
+          },
+        },
+        { type: 'turn.completed' },
+      ]
+        .map(event => JSON.stringify(event))
+        .join('\n')
+      return evaluate(raw, {
+        before,
+        after,
+        mode: suite.mode,
+        expected: scenario.steps[0].expected,
+      }).status
+    }
+    assert.equal(grade(before[path]), 'PASS')
+    assert.equal(grade(before[path], before, 'no_findings'), 'FAIL')
+    assert.equal(grade(before[path].slice(0, 80)), 'UNKNOWN')
+    assert.equal(grade(before['skills/implement/SKILL.md']), 'UNKNOWN')
+    assert.equal(grade(before[path], { ...before, 'price.mjs': '' }), 'FAIL')
+  })
 })

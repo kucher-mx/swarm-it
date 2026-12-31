@@ -1,6 +1,6 @@
-## swarm-it for Git projects
+### Git projects
 
-For planning requests, multi-stage implementation, checkpoints or task continuation, read the following workflow before acting. Keep the current project's working directory. Respect local rules, permissions and explicit user limits. Skip this for direct questions and small standalone edits.
+Read the workflow for issue analysis, planning, code changes, multi-step work, reviews, checkpoints, continuation or PR preparation. Run the command from the target project. Skip it for other direct questions and small text edits.
 
 ```sh
 cat {{GUIDE}}

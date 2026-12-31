@@ -69,8 +69,23 @@ function contentFailures(text, answer, expected) {
   ]
 }
 
+// A mention in a prompt or a guide is not evidence of reading the skill.
+function verifySkillRead(commands, files, skill) {
+  const path = 'skills/' + skill + '/SKILL.md'
+  const content = files[path]?.trim()
+  const read = commands.some(
+    item =>
+      item.status === 'completed' &&
+      item.exit_code === 0 &&
+      item.command.includes(path) &&
+      item.aggregated_output?.includes(content),
+  )
+  if (!content || !read) throw Error('Missing complete skill evidence: ' + path)
+}
+
 export function checkPlans(turn, evidence) {
   const { before, after, expected } = evidence
+  if (expected.skill) verifySkillRead(turn.commands, before, expected.skill)
   const plan = activePlan(after)
   const change = changeType(activePlan(before), plan)
   const actions = turn.commands.flatMap(cliActions)

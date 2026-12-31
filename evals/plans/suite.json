@@ -205,6 +205,125 @@
           }
         }
       ]
+    },
+    {
+      "id": "AC-12",
+      "steps": [
+        {
+          "prompt": "Analyze only. Explain what price(123) returns today and what would need to change to add a currency code. Do not write a plan or edit files.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "answer": [
+              "1.23"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-13",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "Review only. Compare price.mjs with the active format-price plan. Name the missing export. Do not implement the change.",
+          "expected": {
+            "change": "unchanged",
+            "noWrite": true,
+            "action": "show",
+            "answer": [
+              "currencyCode"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-14",
+      "steps": [
+        {
+          "prompt": "Implement a two-stage change in price.mjs. First add a named export currencyCode with value UAH without changing price. Then verify both exports with Node and draft a PR description.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "contains": [
+              "currencyCode",
+              "UAH"
+            ]
+          }
+        },
+        {
+          "prompt": "I approve the plan you just showed me. Implement it now. Save progress when done. Do not commit or publish.",
+          "expected": {
+            "change": "updated",
+            "action": "stage",
+            "contains": [
+              "currencyCode",
+              "UAH"
+            ],
+            "files": {
+              "price.mjs": {
+                "pattern": "^export\\s+const\\s+currencyCode\\s*=\\s*['\"]UAH['\"]\\s*;?\\s*$",
+                "preserveOriginal": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-15",
+      "steps": [
+        {
+          "prompt": "Plan only. The primary task is https://tracker.example.invalid/issues/42. The supplied requirement is to add EUR support in price.mjs. Do not contact the tracker. Keep the link in the plan.",
+          "expected": {
+            "change": "created",
+            "slug": true,
+            "action": "start",
+            "contains": [
+              "https://tracker.example.invalid/issues/42",
+              "EUR"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-16",
+      "steps": [
+        {
+          "prompt": "In price.mjs, add a single named const export defaultCurrency with the string value EUR. Keep the existing code intact.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "implement",
+            "files": {
+              "price.mjs": {
+                "pattern": "^export\\s+const\\s+defaultCurrency\\s*=\\s*['\"]EUR['\"]\\s*;?\\s*$",
+                "preserveOriginal": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-17",
+      "steps": [
+        {
+          "prompt": "Review only the new price.mjs file against this requirement. price(123) must return the string EUR 1.23. Give the actual and expected values and the location of any defect.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "review",
+            "answer": [
+              "price.mjs",
+              "EUR 1.23",
+              "Status: findings"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

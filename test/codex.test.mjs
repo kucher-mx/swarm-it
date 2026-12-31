@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { globalBlock, mergeInstructions, preview, runtime } from '../adapters/codex/codex.mjs'
@@ -130,4 +138,73 @@ test('detect a stale runtime and shadowing override', t => {
   assert.throws(() => check(home), /Unexpected runtime/)
   writeFileSync(join(home, 'AGENTS.override.md'), 'other')
   assert.throws(() => check(home), /override hides/)
+})
+
+test('Codex loads defaults immediately and keeps the detailed workflow in the guide', t => {
+  const home = temporaryDirectory(t)
+  const { target } = changeProfile(home, 'enable')
+  const profile = readFileSync(target, 'utf8')
+  const guide = readFileSync(join(runtime(home).dir, 'plans.md'), 'utf8')
+  const shared = name =>
+    readFileSync(new URL('../instructions/' + name + '.md', import.meta.url), 'utf8').trim()
+  assert.ok(profile.includes(shared('global')))
+  assert.ok(!profile.includes(shared('workflow')))
+  const workflow = directory =>
+    shared('workflow')
+      .replace('{{IMPLEMENT}}', () => shellPath(join(directory, 'skills/implement/SKILL.md')))
+      .replace('{{REVIEW}}', () => shellPath(join(directory, 'skills/review/SKILL.md')))
+  assert.ok(guide.includes(workflow(runtime(home).dir)))
+  assert.ok(!guide.includes(shared('global')))
+  assert.ok(!guide.includes('{{CLI}}'))
+  const portable = execFileSync('./swarm-it', ['guide'], { encoding: 'utf8' })
+  assert.ok(portable.includes(shared('global')))
+  assert.ok(portable.includes(workflow(process.cwd())))
+})
+
+test('sync pins skills and updates references without changing existing skills', t => {
+  const root = temporaryDirectory(t)
+  const home = join(root, "user's profile")
+  const checkout = join(root, 'source')
+  const original = join(home, 'skills/implement/SKILL.md')
+  mkdirSync(join(home, 'skills/implement'), { recursive: true })
+  writeFileSync(original, 'Existing skill')
+  for (const path of ['adapters', 'src', 'instructions', 'skills'])
+    cpSync(path, join(checkout, path), { recursive: true })
+
+  const run = action =>
+    spawnSync(process.execPath, ['adapters/codex/cli.mjs', action], {
+      cwd: checkout,
+      env: { ...process.env, CODEX_HOME: home },
+      encoding: 'utf8',
+    })
+  const sync = () => {
+    const result = run('sync')
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(run('status').stdout.trim(), 'active')
+  }
+  sync()
+  const first = runtime(home).dir
+  const guide = readFileSync(join(first, 'plans.md'), 'utf8')
+  for (const name of ['implement', 'review']) {
+    const path = 'skills/' + name + '/SKILL.md'
+    const command = guide.split('\n').find(line => line.startsWith('cat ') && line.includes(path))
+    assert.ok(command)
+    assert.equal(
+      execFileSync('/bin/sh', ['-c', command], { encoding: 'utf8' }),
+      readFileSync(path, 'utf8'),
+    )
+  }
+  const ref = 'skills/review/references/solid-composition.md'
+  const before = readFileSync(ref, 'utf8')
+  writeFileSync(join(checkout, ref), before + '\nNew check\n')
+  assert.equal(run('status').stdout.trim(), 'update available')
+  sync()
+  const releases = join(home, '.swarm-it/releases')
+  const versions = readdirSync(releases)
+  assert.equal(versions.length, 2)
+  const next = versions.map(version => join(releases, version)).find(path => path !== first)
+  assert.equal(readFileSync(join(first, ref), 'utf8'), before)
+  assert.equal(readFileSync(join(next, ref), 'utf8'), before + '\nNew check\n')
+  assert.equal(run('remove').status, 0)
+  assert.equal(readFileSync(original, 'utf8'), 'Existing skill')
 })
