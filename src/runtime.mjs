@@ -13,10 +13,12 @@ export function shellPath(path) {
 }
 
 export const personalDefaults = read('instructions/global.md').trim()
-const template = read('instructions/workflow.md').trim() + '\n\n' + read('instructions/planning.md')
+const template = read('instructions/workflow.md').trim() + '\n\n' + read('instructions/checkpoints.md')
 
 // Pin only the skill entry points and their reviewed references.
 export const skillFiles = [
+  'skills/plan/SKILL.md',
+  'skills/plan/references/plan-template.md',
   'skills/implement/SKILL.md',
   'skills/review/SKILL.md',
   'skills/review/references/engineering-passes.md',
@@ -24,15 +26,18 @@ export const skillFiles = [
   'skills/review/references/unidirectional-data-flow.md',
 ]
 
-function planningGuide(cli, directory) {
-  const commandPath = name => shellPath(join(directory, 'skills', name, 'SKILL.md'))
-  const paths = { CLI: cli, IMPLEMENT: commandPath('implement'), REVIEW: commandPath('review') }
-  return template.replace(/{{(CLI|IMPLEMENT|REVIEW)}}/g, (_, key) => paths[key])
+function workflowGuide(cli, directory) {
+  return template.replace(/{{([A-Z_]+)}}/g, (_, key) => {
+    if (key === 'CLI') return cli
+    const file = 'skills/' + key.toLowerCase() + '/SKILL.md'
+    if (!skillFiles.includes(file)) throw Error('Unknown skill in workflow: ' + key)
+    return shellPath(join(directory, file))
+  })
 }
 
 // Clients without a profile loader need the defaults in the same document.
 export function fullGuide(cli, directory = fileURLToPath(root)) {
-  return personalDefaults + '\n\n' + planningGuide(cli, directory)
+  return personalDefaults + '\n\n' + workflowGuide(cli, directory)
 }
 
 export function release(directory) {
@@ -45,7 +50,7 @@ export function release(directory) {
   const version = hash(JSON.stringify([files, template, process.execPath])).slice(0, 16)
   const dir = join(directory, version)
   const cli = [process.execPath, join(dir, 'src/plan.mjs')].map(shellPath).join(' ')
-  files['plans.md'] = planningGuide(cli, dir)
+  files['plans.md'] = workflowGuide(cli, dir)
   return { dir, files }
 }
 

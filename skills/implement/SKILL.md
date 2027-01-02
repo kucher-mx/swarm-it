@@ -6,15 +6,17 @@ description: Apply focused code changes and verify their behavior after the work
 # Implement
 
 Use the agreed scope and checks. For multi-step work, wait for explicit plan approval.
-For a small direct edit, use the checks that apply. Stop if the scope expands.
+For a small direct edit, use the checks that apply.
+Follow the workflow for deviations. Pause affected work and return material decisions to planning.
+Keep independent approved steps moving only when the pending decision cannot invalidate them.
 Follow the project rules and the active workflow for permissions and checkpoints.
 
 ## Rule 1 - Think Before Coding
 
-State assumptions explicitly. If uncertain, ask rather than guess.
+State assumptions explicitly. Check available evidence first. Ask about unresolved decisions that affect the outcome.
 Present multiple interpretations when ambiguity exists.
 Push back when a simpler approach exists.
-Stop when confused. Name what's unclear.
+Identify what is unclear and which steps depend on it.
 Do not hide uncertainty. Surface tradeoffs before implementing.
 
 ## Rule 2 - Simplicity First

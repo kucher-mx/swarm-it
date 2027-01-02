@@ -151,6 +151,7 @@ test('Codex loads defaults immediately and keeps the detailed workflow in the gu
   assert.ok(!profile.includes(shared('workflow')))
   const workflow = directory =>
     shared('workflow')
+      .replace('{{PLAN}}', () => shellPath(join(directory, 'skills/plan/SKILL.md')))
       .replace('{{IMPLEMENT}}', () => shellPath(join(directory, 'skills/implement/SKILL.md')))
       .replace('{{REVIEW}}', () => shellPath(join(directory, 'skills/review/SKILL.md')))
   assert.ok(guide.includes(workflow(runtime(home).dir)))
@@ -185,7 +186,7 @@ test('sync pins skills and updates references without changing existing skills',
   sync()
   const first = runtime(home).dir
   const guide = readFileSync(join(first, 'plans.md'), 'utf8')
-  for (const name of ['implement', 'review']) {
+  for (const name of ['plan', 'implement', 'review']) {
     const path = 'skills/' + name + '/SKILL.md'
     const command = guide.split('\n').find(line => line.startsWith('cat ') && line.includes(path))
     assert.ok(command)
@@ -194,7 +195,7 @@ test('sync pins skills and updates references without changing existing skills',
       readFileSync(path, 'utf8'),
     )
   }
-  const ref = 'skills/review/references/solid-composition.md'
+  const ref = 'skills/plan/references/plan-template.md'
   const before = readFileSync(ref, 'utf8')
   writeFileSync(join(checkout, ref), before + '\nNew check\n')
   assert.equal(run('status').stdout.trim(), 'update available')

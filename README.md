@@ -58,7 +58,7 @@ The rules ask the agent to save agreed decisions, completed stages and explicit 
 
 - [Personal defaults](instructions/global.md) apply across projects. They cover communication, scope and permission to publish.
 - [Workflow](instructions/workflow.md) tells the agent how far to go. Start with a task link or a problem description. Analysis, review and a PR draft each have their own stopping point.
-- [Planning](instructions/planning.md) handles the saved state of a task. Codex loads the workflow and plan commands together when needed.
+- [Checkpoints](instructions/checkpoints.md) handles the saved state of a task. Codex loads the workflow and plan commands together when needed.
 
 For multi-step work, the agent must show the plan and wait for your approval before editing project files. This applies even if you start with “Implement this feature.” A change to the agreed scope needs fresh approval. This is an instruction to the agent, not a file lock.
 
@@ -70,10 +70,23 @@ The workflow names the exact files to read. You can describe the job in your own
 
 | Request | What the agent should do |
 | --- | --- |
-| “Plan this change.” | Save the plan and wait. Skip both skills. |
+| “Plan this change.” | Read [plan](skills/plan/SKILL.md), resolve open decisions, save the plan and wait. |
+| “What does the current plan say?” | Read the saved plan. Skip the planning interview. |
+| “Revise the design to support offline use.” | Revisit affected steps with plan. Explain the changes and risks. |
 | “I approve the plan. Implement it.” | Read [implement](skills/implement/SKILL.md), make focused edits and check the result. |
 | “Add this one export.” | Read implement and check the small edit without creating a plan. |
 | “Review my changes.” | Read [review](skills/review/SKILL.md), inspect local changes and report defects without edits. |
+
+### Planning a change
+
+Start with a task link or describe the problem. For example, “Plan a fix for the old price flashing after a save. Leave the code alone.” The agent checks the evidence before deciding whether the cause is local state, a cache or the server.
+
+- The agent looks up facts, then asks one question at a time with a recommendation and a reason. It explains changes to the decision count. For example, choosing an amount without a currency code removes the question about which code to display. Progress can move from 0/3 to 1/2.
+- The [template](skills/plan/references/plan-template.md) guides the detailed plan saved outside the checkout. It covers affected files, decisions, steps, risks and expected results. Chat shows the important choices and a link. Ask for the full plan to see implementation details.
+- The agent keeps planning independent steps while a decision is open. A new chat can read the remaining questions from the saved plan. Ask for planning without saving if you want a read-only session.
+- Completing the interview does not approve implementation. After approval, routine adjustments go into the plan. Material changes require approval for affected work. Only previously approved steps that remain valid can continue.
+
+### Reviewing a change
 
 Review accepts local changes or a Git range such as `main..HEAD`. It loads [specific checks](skills/review/references/) as needed. A remote PR link alone needs a checkout and a resolved range. A reviewer can delegate once if permitted. If you require independent review and it is unavailable, the review stops.
 
@@ -142,7 +155,7 @@ npm test
 
 | What changed | What to do |
 | --- | --- |
-| [Personal defaults](instructions/global.md), [workflow](instructions/workflow.md) or [planning rules](instructions/planning.md) | Sync Codex. Give other agents the new output of `guide` |
+| [Personal defaults](instructions/global.md), [workflow](instructions/workflow.md) or [checkpoint rules](instructions/checkpoints.md) | Sync Codex. Give other agents the new output of `guide` |
 | [Skills](skills/) or their references | Sync Codex and open a new chat. The portable guide points to the source files directly. |
 | [Codex routing rule](adapters/codex/global.md) | Sync Codex |
 | [Plan commands](src/plan.mjs), [storage code](src/plans/) or the Node path | Sync Codex. The local command uses the current code on its next run |

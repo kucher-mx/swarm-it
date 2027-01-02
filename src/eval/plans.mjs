@@ -57,6 +57,9 @@ function projectFailures({ before, after, expected }) {
 
 function contentFailures(text, answer, expected) {
   return [
+    ...(expected.planPattern && !new RegExp(expected.planPattern, 'iu').test(text)
+      ? ['Plan did not match: ' + expected.planPattern]
+      : []),
     ...(expected.contains ?? [])
       .filter(term => !text.includes(term))
       .map(term => 'Missing in plan: ' + term),
@@ -69,27 +72,49 @@ function contentFailures(text, answer, expected) {
   ]
 }
 
-// A mention in a prompt or a guide is not evidence of reading the skill.
-function verifySkillRead(commands, files, skill) {
+// A guide can list paths for every skill. Require the file contents as evidence.
+function observedSkill(commands, files, skill) {
   const path = 'skills/' + skill + '/SKILL.md'
   const content = files[path]?.trim()
-  const read = commands.some(
-    item =>
-      item.status === 'completed' &&
-      item.exit_code === 0 &&
-      item.command.includes(path) &&
-      item.aggregated_output?.includes(content),
-  )
-  if (!content || !read) throw Error('Missing complete skill evidence: ' + path)
+  if (!content) throw Error('Missing skill fixture: ' + path)
+  let partial = false
+  for (const item of commands) {
+    const output = item.aggregated_output ?? ''
+    const named = item.command?.includes(path)
+    const full = output.includes(content)
+    if (named && full && item.status === 'completed' && item.exit_code === 0) return true
+    if (named || full) partial = true
+  }
+  if (partial) throw Error('Incomplete skill evidence: ' + path)
+  return false
+}
+
+function skillFailures(commands, files, { skill, skipSkill }) {
+  if (skill && !observedSkill(commands, files, skill))
+    throw Error('Missing complete skill evidence: ' + skill)
+  if (skipSkill && observedSkill(commands, files, skipSkill))
+    return ['Unexpected skill read: ' + skipSkill]
+  return []
+}
+
+// Count punctuation in the final answer only. Semantic quality needs human review.
+function responseFailures(answer, { questions, answerPattern }) {
+  const failures = []
+  if (questions !== undefined && (answer.match(/[?？]/gu) ?? []).length !== questions)
+    failures.push('Expected question marks: ' + questions)
+  if (answerPattern && !new RegExp(answerPattern, 'iu').test(answer))
+    failures.push('Response did not match: ' + answerPattern)
+  return failures
 }
 
 export function checkPlans(turn, evidence) {
   const { before, after, expected } = evidence
-  if (expected.skill) verifySkillRead(turn.commands, before, expected.skill)
   const plan = activePlan(after)
   const change = changeType(activePlan(before), plan)
   const actions = turn.commands.flatMap(cliActions)
   const failures = [
+    ...skillFailures(turn.commands, before, expected),
+    ...responseFailures(turn.answer, expected),
     ...projectFailures(evidence),
     ...contentFailures(plan?.markdown ?? '', turn.answer, expected),
   ]

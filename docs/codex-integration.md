@@ -5,7 +5,7 @@
 ## What sync changes
 
 1. The adapter checks `CODEX_HOME` or uses `~/.codex`. A nonempty `AGENTS.override.md` takes priority over `AGENTS.md`. If an override hides an existing installation, setup stops.
-2. The [release builder](../src/runtime.mjs) reads `src/plan.mjs`, the top-level `.mjs` files in `src/plans/`, the [workflow](../instructions/workflow.md), the [planning rules](../instructions/planning.md) and the files listed in `skillFiles`. Their contents and the Node path determine the release folder name. A change to the [personal defaults](../instructions/global.md) or [routing rule](../adapters/codex/global.md) updates the profile block.
+2. The [release builder](../src/runtime.mjs) reads `src/plan.mjs`, the top-level `.mjs` files in `src/plans/`, the [workflow](../instructions/workflow.md), the [checkpoint rules](../instructions/checkpoints.md) and the files listed in `skillFiles`. Their contents and the Node path determine the release folder name. A change to the [personal defaults](../instructions/global.md) or [routing rule](../adapters/codex/global.md) updates the profile block.
 3. The [adapter](../adapters/codex/profile.mjs) checks the release files, backs up the previous profile text and updates the block between `swarm-it:begin` and `swarm-it:end`. It stops if someone edited the block by hand.
 4. New chats get the guide path. The guide includes the full path to Node. After changing Node versions, check the setup with `./swarm-it codex preview` and `./swarm-it codex status`.
 

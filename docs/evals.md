@@ -61,11 +61,21 @@ Plan cases use workspace-write. The runner renders the shared personal defaults,
 | action | Evidence for start, show, resume or a save reason in a successful CLI command. |
 | noWrite | Reject observed start or save calls, including identical writes. |
 | contains, excludes | Case-sensitive substrings in the final plan. |
-| skill | Optional `implement` or `review`. A successful command must name the local skill file and show its complete text. Missing or truncated evidence gives UNKNOWN. This checks loading, not understanding. |
+| skill | Optional `plan`, `implement` or `review`. A successful command must name the local skill file and show its complete text. Missing or truncated evidence gives UNKNOWN. This checks loading, not understanding. |
+| skipSkill | Fail on a verified read of this skill. A partial read is UNKNOWN. Only observed commands count. |
+| questions | Count zero or one question mark in the final answer. This cannot detect multiple decisions in one sentence. |
+| planPattern | Case-insensitive Unicode regular expression for the saved plan. |
+| answerPattern | Case-insensitive Unicode regular expression for the final answer. |
 | answer | Required substrings in the final response. |
 | files | Map of required changed paths to rules. Each rule has a multiline regular expression named pattern and optional preserveOriginal to require the original text as a contiguous substring. Other project edits fail. |
 
 Command checks recognize direct node src/plan.mjs calls with a revision in the output. They cannot prove arbitrary shell behavior. Content checks do not judge prose quality. A manual save can leave identical Markdown. Use unchanged and action manual for that case.
+
+### Planning scenarios
+
+AC-18 through AC-29 cover planning, scope, decisions, risks and when to skip planning. AC-30 starts with three open decisions. An answer removes one pending decision. A fresh thread must recover 1/2 from storage, then finish at 2/2 without editing the project.
+
+The local AC-30 test supplies scripted answers to exercise storage and grading. Live runs use model responses. Inspect the evidence to judge whether the recommendation makes sense, the agent asked a single meaningful question and the proposed checks cover real risks. Matching a keyword or counter alone cannot establish those facts.
 
 ## Results and replay
 

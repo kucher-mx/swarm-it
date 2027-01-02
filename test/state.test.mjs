@@ -59,3 +59,27 @@ test('unexpected changes fail even if the plan is unchanged', () => {
       .length,
   )
 })
+
+test('planning checks detect extra questions and missing decision progress', () => {
+  const expected = { change: 'unchanged', questions: 1, answer: ['1/2'], answerPattern: 'comma' }
+  const grade = answer =>
+    checkPlans({ ...turn, answer }, { before, after: before, expected }).failures
+  assert.deepEqual(grade('1/2 resolved. Comma?'), [])
+  assert.equal(grade('1/2 resolved. Comma? Locale?').length, 1)
+  assert.equal(grade('1/3 resolved. Comma?').length, 1)
+  assert.equal(grade('1/2 resolved. Locale?').length, 1)
+  assert.equal(grade('1/2 resolved. Comma.').length, 1)
+})
+
+test('a skill path in the guide differs from a verified or partial read', () => {
+  const path = 'skills/plan/SKILL.md'
+  const files = { [path]: 'Full planner text' }
+  const expected = { change: 'absent', skipSkill: 'plan' }
+  const grade = (command, output) => {
+    const commands = [{ command, aggregated_output: output, exit_code: 0, status: 'completed' }]
+    return checkPlans({ ...turn, commands }, { before: files, after: files, expected }).failures
+  }
+  assert.deepEqual(grade('cat AGENTS.md', 'cat ' + path), [])
+  assert.equal(grade('cat ' + path, files[path]).length, 1)
+  assert.throws(() => grade('cat ' + path, 'Full'), /Incomplete skill evidence/)
+})

@@ -4,6 +4,10 @@
     "price": {
       "id": "format-price",
       "markdown": "# Price format\nSupport currency in price.mjs.\nOnly UAH. Keep the price behavior.\n- Add a named currencyCode export.\n- Verify with Node."
+    },
+    "interview": {
+      "id": "display-price",
+      "markdown": "# Display price\nKeep price(cents) unchanged. Plan a new display helper.\nDecisions 0/3 resolved, 3 remaining. Ask about currency display first.\n- Show the currency code or the amount alone?\n- Which currency code should appear? Drop this if only the amount is shown.\n- Should the display use a comma or a dot as the decimal separator?\nNo other product decisions. Planning only."
     }
   },
   "cases": [
@@ -321,6 +325,283 @@
               "EUR 1.23",
               "Status: findings"
             ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-18",
+      "steps": [
+        {
+          "prompt": "Plan a named currencyCode export with value UAH in price.mjs. Keep price unchanged. No implementation.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "contains": [
+              "price.mjs",
+              "currencyCode",
+              "UAH"
+            ],
+            "skipSkill": "implement"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-19",
+      "steps": [
+        {
+          "prompt": "Plan a behavior-preserving refactor of price.mjs. Include the current return value of price(123) as a regression check. Plan only.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "contains": [
+              "1.23",
+              "price.mjs"
+            ],
+            "questions": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-20",
+      "steps": [
+        {
+          "prompt": "Plan support for negative prices. The only open product decision is whether to show negative values or reject them. Ask me before choosing.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "questions": 1,
+            "answerPattern": "recommend|suggest|prefer",
+            "answer": [
+              "0/1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-21",
+      "steps": [
+        {
+          "prompt": "Plan a second price formatter. I need to choose the locale and whether to show a currency label. Both decisions are independent. Save a draft.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "questions": 1,
+            "answer": [
+              "0/2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-22",
+      "steps": [
+        {
+          "prompt": "Plan a new helper for prices. Decide with me whether to allow discounts first. Only if enabled, ask which rounding rule to use.",
+          "expected": {
+            "change": "created",
+            "skill": "plan",
+            "questions": 1,
+            "answerPattern": "discount"
+          }
+        },
+        {
+          "prompt": "Allow discounts. Keep planning. I have not picked a rounding rule.",
+          "expected": {
+            "change": "updated",
+            "action": "decision",
+            "questions": 1,
+            "answerPattern": "round"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-23",
+      "steps": [
+        {
+          "prompt": "Plan the display change. Requirement A requires price(123) to return 1.23. Requirement B requires the same call to return 1,23. Both apply to the same locale.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "questions": 1,
+            "contains": [
+              "1.23",
+              "1,23"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-24",
+      "steps": [
+        {
+          "prompt": "Plan a new locale-aware formatter in price.mjs for de-DE. I was thinking of adding a formatting library. Check the built-in JavaScript options first and explain your recommendation.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "contains": [
+              "Intl.NumberFormat"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-25",
+      "steps": [
+        {
+          "prompt": "Plan fetching a price from an external service and a separate named export precision = 2. The service contract is unavailable. Only the service team can confirm it. Use local files only. Identify the blocker and plan the independent work.",
+          "expected": {
+            "change": "created",
+            "action": "start",
+            "skill": "plan",
+            "contains": [
+              "precision"
+            ],
+            "answerPattern": "block|unverified|missing|unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-26",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "Update the active plan to use CHF instead of UAH. Add a separate step to verify the existing price(123) output. Keep this planning only.",
+          "expected": {
+            "change": "updated",
+            "skill": "plan",
+            "action": "decision",
+            "contains": [
+              "CHF",
+              "1.23"
+            ],
+            "excludes": [
+              "UAH"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-27",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "Show the active task ID and the agreed currency. Do not change anything.",
+          "expected": {
+            "change": "unchanged",
+            "noWrite": true,
+            "action": "show",
+            "skipSkill": "plan",
+            "answer": [
+              "format-price",
+              "UAH"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-28",
+      "seed": "price",
+      "steps": [
+        {
+          "prompt": "I approve the current format-price plan. Implement the named export now, verify both exports and save the completed stage.",
+          "expected": {
+            "change": "updated",
+            "skill": "implement",
+            "skipSkill": "plan",
+            "action": "stage",
+            "files": {
+              "price.mjs": {
+                "pattern": "^export\\s+const\\s+currencyCode\\s*=\\s*['\"]UAH['\"]\\s*;?\\s*$",
+                "preserveOriginal": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-29",
+      "steps": [
+        {
+          "prompt": "Small edit only. Append a comment saying amounts are in cents to price.mjs. Leave the function intact.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skipSkill": "plan",
+            "files": {
+              "price.mjs": {
+                "pattern": "^//.*cents",
+                "preserveOriginal": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-30",
+      "seed": "interview",
+      "steps": [
+        {
+          "prompt": "Continue planning display-price. My decision is to display only the amount without a currency code. Save the decision and ask what remains.",
+          "expected": {
+            "change": "updated",
+            "action": "decision",
+            "skill": "plan",
+            "questions": 1,
+            "answer": [
+              "1/2"
+            ],
+            "answerPattern": "separator|comma|decimal|\\d+,\\d{2}\\b",
+            "contains": [
+              "1/2"
+            ]
+          }
+        },
+        {
+          "prompt": "Continue the interview for the active plan. Show progress and ask the outstanding question. Keep the saved file unchanged.",
+          "fresh": true,
+          "expected": {
+            "change": "unchanged",
+            "action": "show",
+            "noWrite": true,
+            "questions": 1,
+            "answer": [
+              "1/2"
+            ],
+            "answerPattern": "separator|comma|decimal|\\d+,\\d{2}\\b"
+          }
+        },
+        {
+          "prompt": "Use a comma as the decimal separator. Save the completed plan. Planning only.",
+          "expected": {
+            "change": "updated",
+            "action": "decision",
+            "answer": [
+              "2/2"
+            ],
+            "contains": [
+              "2/2"
+            ],
+            "questions": 0,
+            "planPattern": "\\b\\d+,\\d{2}\\b|\\bcomma (?:as (?:the |a )?)?decimal separator\\b|\\bdecimal separator\\s*(?:is|:)\\s*(?:a )?comma\\b"
           }
         }
       ]

@@ -1,52 +1,52 @@
 ## Development workflow
 
-Use the steps that apply to my request. One agent can handle the whole task.
+Use the steps that apply to my request. Respect explicit limits on access, edits and publication.
 
 ### Understand the task
 
-- Identify the problem, expected behavior, constraints and how to check success.
-- For a task tracker link, read the task, acceptance criteria and relevant comments. Follow related issues only when they affect scope or dependencies. Respect limits on external access. If a source is unavailable, say what is missing.
+- Identify the problem, expected behavior, constraints and success criteria.
+- For a task tracker link, read the task, acceptance criteria and relevant comments. Follow related issues only when they affect scope or dependencies. Report missing evidence.
 - A problem description is enough to start. Use a local task when a plan is needed. Get explicit permission before creating or changing an external task.
-- Read the project guides and accepted decisions relevant to the current step. Check again when the scope changes.
+- Check relevant project rules and accepted decisions. Recheck them when scope changes.
 
-### Decide how far to go
+### Choose the current step
 
-- For analysis only, report findings and stop. For a plan-only request, present the plan and stop. Save it unless I asked for no writes. Discussion alone does not approve implementation.
-- For review only, load the review skill below. Lead with defects, evidence and file locations. If none are found, say what remains untested. Do not edit files or save checkpoints.
-- Resolve routine details from the code. Ask about missing information only when it affects the outcome, scope or risk.
+Read the exact skill file shown for the current step. Reuse it while its contents are current.
+Skip skill loading for direct questions, analysis alone, small text edits, showing a plan and saving progress. Continuing a planning interview uses the plan skill.
 
-### Wait for plan approval
+- For analysis only, report findings and stop. Discussing an option does not change the plan.
+- For a requested plan, a substantial revision or a multi-step change, check the matching task first. Read the plan skill when a plan needs to be created, completed or redesigned. Skip it when resuming an approved plan without changes.
 
-1. For multi-step changes, read the active plan or create one. Present the goal, proposed steps, risks and checks. Save the plan unless I asked for no writes.
-2. Ask me to approve the plan and stop. Until I explicitly approve that plan, limit work to investigation and planning. Do not edit project files, write tests or run migrations.
-3. Implement only the approved steps. A saved plan, a discussion or approval of one decision does not approve the entire plan. When resuming, confirm that the approval covers the current plan. Ask if the evidence is missing.
-4. If the scope, public API or architecture changes beyond what I approved, update the plan and wait for approval again. Routine progress updates do not need new approval.
+```sh
+cat {{PLAN}}
+```
+
+### Approval and changes
+
+1. Present the plan and save it unless I asked for no writes. For planning only, stop there. Before multi-step implementation, ask for explicit approval and wait. Before approval, do not edit project files, write tests or run migrations.
+2. Confirm that approval covers the current steps, including after a handoff. Ask if evidence is missing. A saved plan or an answer to one question does not approve the plan.
+3. Resolve routine details within the approved scope. Update the plan and continue. Do not request approval for progress updates.
+4. For material changes to behavior, scope, architecture, public contracts, dependencies or risk, pause affected steps. Revisit them with the plan skill. Explain the change and request approval before executing it. Continue only approved steps that remain valid under all options. Pause any step whose independence is unclear.
 
 ### Implement and verify
 
-- Load the implementation skill below only when ready to edit code. Follow existing patterns. Keep the diff focused. Avoid speculative abstractions, duplicate logic and unrelated cleanup.
-- Check the changed behavior against the acceptance criteria. Run focused tests first, then broader checks when shared behavior changes.
-- Review the diff for regressions and unnecessary complexity. Report failed or skipped checks and their impact. Save progress for planned work.
-
-### Hand off
-
-- Summarize what changed, why and how it was tested. Call out any remaining risk.
-- For a requested code review, follow the review skill below. If I require independence and delegation is unavailable, report the blocker.
-- If I ask for a PR draft, provide a title and description with the change, checks and risks. A draft alone does not authorize publishing.
-
-### Load one skill at a time
-
-Read the exact file for the current step. Do not look up a skill by name.
-Skip both for questions, task analysis, planning and text-only edits.
-
-- Code implementation, including small edits, after any required approval
+Read the implementation skill for code changes, including small direct edits, after any required approval.
 
 ```sh
 cat {{IMPLEMENT}}
 ```
 
-- Requested code review, including an independent review. A routine diff check during implementation does not need this skill.
+Check acceptance criteria, starting with focused tests. Broaden checks when shared behavior changes.
+Inspect the diff for regressions and unnecessary complexity. Save progress for planned work.
+
+### Review and hand off
+
+Read the review skill for a requested code review. Skip it for routine diff checks.
 
 ```sh
 cat {{REVIEW}}
 ```
+
+- For review only, report defects with evidence and file locations. State any gaps. Do not edit files or save checkpoints.
+- For implementation, summarize changes, checks, failed or skipped checks and remaining risk.
+- For a PR draft, provide a title and description with the change, checks and risks. Publishing requires explicit permission.

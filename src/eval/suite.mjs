@@ -5,6 +5,10 @@ import { validId } from '../plans/store.mjs'
 const planFields = [
   'change',
   'skill',
+  'skipSkill',
+  'questions',
+  'answerPattern',
+  'planPattern',
   'action',
   'slug',
   'task',
@@ -14,6 +18,7 @@ const planFields = [
   'answer',
   'files',
 ]
+const skills = ['plan', 'implement', 'review']
 const planChanges = ['absent', 'created', 'updated', 'unchanged']
 const actions = ['start', 'resume', 'show', 'decision', 'stage', 'manual']
 
@@ -27,8 +32,17 @@ function validFileRule(rule) {
 function validPlan(expected) {
   if (!planChanges.includes(expected?.change)) return false
   if (Object.keys(expected).some(key => !planFields.includes(key))) return false
-  if (expected.skill !== undefined && !['implement', 'review'].includes(expected.skill))
-    return false
+  for (const key of ['skill', 'skipSkill']) {
+    if (expected[key] !== undefined && !skills.includes(expected[key])) return false
+  }
+  if (expected.skill && expected.skill === expected.skipSkill) return false
+  if (expected.questions !== undefined && ![0, 1].includes(expected.questions)) return false
+  for (const key of ['answerPattern', 'planPattern']) {
+    const pattern = expected[key]
+    if (pattern === undefined) continue
+    if (typeof pattern !== 'string' || !pattern) return false
+    new RegExp(pattern, 'iu')
+  }
   if (expected.action !== undefined && !actions.includes(expected.action)) return false
   for (const key of ['contains', 'excludes', 'answer']) {
     if (
