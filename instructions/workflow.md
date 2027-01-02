@@ -21,6 +21,14 @@ Skip skill loading for simple explanations, general analysis without diagnosis, 
 cat {{PLAN}}
 ```
 
+### Knowledge reports
+
+Only for an explicit personal or project knowledge report, read this skill and stop after the report. Skip planning and checkpoints.
+
+```sh
+cat {{KNOWLEDGE}}
+```
+
 ### Approval and changes
 
 1. Present the plan and save it unless I asked for no writes. For planning only, stop there. Before multi-step implementation, ask for explicit approval and wait. Before approval, do not edit project files, write tests or run migrations.

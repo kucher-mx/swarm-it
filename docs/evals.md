@@ -115,3 +115,7 @@ The Codex adapter looks up the exact parent and child IDs under the current prof
 - Missing journal evidence yields UNKNOWN. A reused reviewer, extra launch, unauthorized edit or wrong status fails. Review the actual findings for quality. A read-only filesystem cannot rule out external side effects.
 
 Use `implementation: true` with `fresh: true` and planning expectations for a write step. Set `includeReview: true` immediately after a delegated review to attach the previous answer as evidence. Expected outcomes stay outside the prompt. Review steps after writes must start fresh to avoid inheriting write permissions.
+
+## Knowledge reports
+
+The local metadata tests use the SQLite CLI with JSON output and an in-memory [synthetic index](../evals/knowledge/threads.sql). They never open a user profile. For a manual check, apply the [skill](../skills/project-knowledge/SKILL.md) to each [case](../evals/knowledge/cases.md) before consulting the [key](../evals/knowledge/expected.md). These examples are separate from live suites. Passing the SQL tests does not verify model judgment or background access.

@@ -155,6 +155,7 @@ test('Codex loads defaults immediately and keeps the detailed workflow in the gu
       .replace('{{TEST}}', () => shellPath(join(directory, 'skills/test/SKILL.md')))
       .replace('{{DEBUG}}', () => shellPath(join(directory, 'skills/debug/SKILL.md')))
       .replace('{{IMPLEMENT}}', () => shellPath(join(directory, 'skills/implement/SKILL.md')))
+      .replace('{{KNOWLEDGE}}', () => shellPath(join(directory, 'skills/project-knowledge/SKILL.md')))
       .replace('{{REVIEWER}}', () => shellPath(join(directory, 'agents/reviewer.md')))
       .replace('{{REVIEW}}', () => shellPath(join(directory, 'skills/review/SKILL.md')))
   assert.ok(guide.includes(workflow(runtime(home).dir)))
@@ -189,7 +190,7 @@ test('sync pins skills and updates references without changing existing skills',
   sync()
   const first = runtime(home).dir
   const guide = readFileSync(join(first, 'plans.md'), 'utf8')
-  const skills = ['plan', 'implement', 'test', 'debug', 'review'].map(name => 'skills/' + name + '/SKILL.md')
+  const skills = ['plan', 'implement', 'test', 'debug', 'review', 'project-knowledge'].map(name => 'skills/' + name + '/SKILL.md')
   for (const path of ['agents/reviewer.md', ...skills]) {
     const command = guide.split('\n').find(line => line.startsWith('cat ') && line.includes(path))
     assert.ok(command)

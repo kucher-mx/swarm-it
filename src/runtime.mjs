@@ -23,6 +23,7 @@ export const guideFiles = [
   'skills/implement/SKILL.md',
   'skills/test/SKILL.md',
   'skills/debug/SKILL.md',
+  'skills/project-knowledge/SKILL.md',
   'skills/review/SKILL.md',
   'skills/review/references/engineering-passes.md',
   'skills/review/references/solid-composition.md',
@@ -32,7 +33,8 @@ export const guideFiles = [
 function workflowGuide(cli, directory) {
   return template.replace(/{{([A-Z_]+)}}/g, (_, key) => {
     if (key === 'CLI') return cli
-    const file = key === 'REVIEWER' ? 'agents/reviewer.md' : 'skills/' + key.toLowerCase() + '/SKILL.md'
+    const skill = key === 'KNOWLEDGE' ? 'project-knowledge' : key.toLowerCase()
+    const file = key === 'REVIEWER' ? 'agents/reviewer.md' : 'skills/' + skill + '/SKILL.md'
     if (!guideFiles.includes(file)) throw Error('Unknown file in workflow: ' + key)
     return shellPath(join(directory, file))
   })

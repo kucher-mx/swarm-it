@@ -38,3 +38,11 @@ The status command returns exit code 0 for an active profile, 1 for a missing se
 The main agent uses the client's delegation tool. It sends the commands for the pinned role and skill to a fresh agent in the target checkout. Sync does not register a native TOML agent, change model settings or enable subagent tools. The model and effort follow the environment.
 
 The role, read-only behavior and round limit are instructions. They rely on the agent following the workflow. The client controls actual permissions and context isolation. If it cannot start a fresh reviewer, the main agent must disclose self-review or stop when independence is required. A filesystem sandbox alone does not protect external services.
+
+## Read-only knowledge reports
+
+The [skill](../skills/project-knowledge/SKILL.md) runs only on request. Sync installs the skill without creating a schedule. Keep schedules, repository allowlists and excluded thread IDs private.
+
+The optional [metadata query](../adapters/codex/knowledge.sql) targets the local Codex state index. It depends on an internal schema. Open the index read-only, bind the verified local project ID, its primary root, the start time and comma-separated reporting thread IDs. Reject missing parameters before invoking the query. A workspace may include additional directories. Never include those by association. Verify thread metadata again in the client. A missing index, schema mismatch or unavailable history means incomplete coverage. A local index cannot prove that all remote work is present.
+
+Read only rows marked `candidate`. An `UNKNOWN` row has no thread ID. Report incomplete coverage for that root even if other candidates are usable. The marker covers missing source or timestamp information in otherwise eligible rows.
