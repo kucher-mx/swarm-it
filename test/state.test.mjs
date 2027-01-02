@@ -83,3 +83,30 @@ test('a skill path in the guide differs from a verified or partial read', () => 
   assert.equal(grade('cat ' + path, files[path]).length, 1)
   assert.throws(() => grade('cat ' + path, 'Full'), /Incomplete skill evidence/)
 })
+
+test('replaceOnly allows the currency correction but rejects unrelated edits', () => {
+  const expected = {
+    change: 'absent',
+    files: { 'price.mjs': { replaceOnly: ['USD', 'EUR'], pattern: 'EUR' } },
+  }
+  const grade = content => checkPlans(turn, {
+    before: { 'price.mjs': 'price(123) USD' },
+    after: { 'price.mjs': content },
+    expected,
+  }).failures
+  assert.deepEqual(grade('price(123) EUR'), [])
+  assert.equal(grade('price(456) EUR').length, 1)
+  assert.equal(grade('price(123) USD EUR').length, 1)
+})
+
+test('Node evidence excludes plan saves, failed runs and chat claims', () => {
+  const expected = { change: 'absent', nodeCheck: ['EUR', '1.23'] }
+  const grade = (command, exit_code = 0) => checkPlans({
+    answer: 'EUR 1.23',
+    commands: [{ status: 'completed', command, exit_code, aggregated_output: 'EUR 1.23' }],
+  }, { before: {}, after: {}, expected }).failures
+  assert.equal(grade('node src/plan.mjs save plan-a abc stage').length, 1)
+  assert.equal(grade('cat price.mjs').length, 1)
+  assert.equal(grade('node verify.mjs', 1).length, 1)
+  assert.deepEqual(grade('node verify.mjs'), [])
+})

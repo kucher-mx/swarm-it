@@ -1,3 +1,4 @@
+import { reviewEvidence } from './review-evidence.mjs'
 import { codexBinary } from './binary.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -19,15 +20,15 @@ export function clientVersion() {
   return execFileSync(codexBinary(), ['--version'], { encoding: 'utf8' }).trim()
 }
 
-export function runTurn({ cwd, storage, mode, prompt, thread, keepSession, prefix }) {
-  const sandbox = mode === 'plans' ? 'workspace-write' : 'read-only'
+export function runTurn({ cwd, storage, mode, prompt, thread, keepSession, prefix, before, implementation }) {
+  const sandbox = mode === 'plans' || implementation ? 'workspace-write' : 'read-only'
   const flags = ['exec', '--ignore-user-config', '--sandbox', sandbox, '--web-search', 'disabled']
-  if (mode === 'plans') flags.push('--add-dir', storage)
-  // Resume rejects fresh-session options. Only persist threads that have a follow-up.
+  if (sandbox === 'workspace-write') flags.push('--add-dir', storage)
+  // Resume rejects fresh-session options. Reviews also need journals for child evidence.
   if (thread) flags.push('resume', thread)
   else {
-    flags.push('--no-subagents', '--no-read-memories')
-    if (!keepSession) flags.push('--ephemeral')
+    flags.push(mode === 'reviewer' ? '--subagents' : '--no-subagents', '--no-read-memories')
+    if (!keepSession && mode !== 'reviewer') flags.push('--ephemeral')
   }
   const task = mode === 'routing' ? prompt + ' ' + routingInstructions : prompt
   const message = fixtureScope + '\n' + task
@@ -44,5 +45,6 @@ export function runTurn({ cwd, storage, mode, prompt, thread, keepSession, prefi
   writeFileSync(prefix + '.jsonl', raw)
   writeFileSync(prefix + '.err', run.stderr ?? '')
   const error = run.status === 0 ? null : (run.error?.message ?? 'CLI exit ' + run.status)
-  return { message, raw, error }
+  const review = mode === 'reviewer' && !error ? reviewEvidence(raw, cwd, before) : undefined
+  return { message, raw, error, review }
 }

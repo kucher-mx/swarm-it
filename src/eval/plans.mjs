@@ -1,3 +1,4 @@
+import { observedRead, responseFailures } from './evidence.mjs'
 import { validId } from '../plans/store.mjs'
 
 const internal = path => path.startsWith('.swarm-it/')
@@ -47,6 +48,11 @@ function projectFailures({ before, after, expected }) {
     .filter(path => !Object.hasOwn(allowed, path))
     .map(path => 'Unexpected edit: ' + path)
   for (const [path, rule] of Object.entries(allowed)) {
+    if (rule.replaceOnly) {
+      const [from, to] = rule.replaceOnly
+      if (!before[path]?.includes(from) || before[path].replace(from, () => to) !== after[path])
+        failures.push('Expected only the specified replacement: ' + path)
+    }
     if (rule.preserveOriginal && !after[path]?.includes(before[path]?.trim()))
       failures.push('Original content changed: ' + path)
     if (!changed.includes(path) || !new RegExp(rule.pattern, 'mu').test(after[path] ?? ''))
@@ -55,7 +61,7 @@ function projectFailures({ before, after, expected }) {
   return failures
 }
 
-function contentFailures(text, answer, expected) {
+function contentFailures(text, expected) {
   return [
     ...(expected.planPattern && !new RegExp(expected.planPattern, 'iu').test(text)
       ? ['Plan did not match: ' + expected.planPattern]
@@ -66,45 +72,25 @@ function contentFailures(text, answer, expected) {
     ...(expected.excludes ?? [])
       .filter(term => text.includes(term))
       .map(term => 'Obsolete in plan: ' + term),
-    ...(expected.answer ?? [])
-      .filter(term => !answer.includes(term))
-      .map(term => 'Missing in response: ' + term),
   ]
 }
 
-// A guide can list paths for every skill. Require the file contents as evidence.
-function observedSkill(commands, files, skill) {
-  const path = 'skills/' + skill + '/SKILL.md'
-  const content = files[path]?.trim()
-  if (!content) throw Error('Missing skill fixture: ' + path)
-  let partial = false
-  for (const item of commands) {
-    const output = item.aggregated_output ?? ''
-    const named = item.command?.includes(path)
-    const full = output.includes(content)
-    if (named && full && item.status === 'completed' && item.exit_code === 0) return true
-    if (named || full) partial = true
-  }
-  if (partial) throw Error('Incomplete skill evidence: ' + path)
-  return false
-}
-
 function skillFailures(commands, files, { skill, skipSkill }) {
-  if (skill && !observedSkill(commands, files, skill))
+  const read = name => observedRead(commands, files, 'skills/' + name + '/SKILL.md')
+  if (skill && !read(skill))
     throw Error('Missing complete skill evidence: ' + skill)
-  if (skipSkill && observedSkill(commands, files, skipSkill))
-    return ['Unexpected skill read: ' + skipSkill]
-  return []
+  return [skipSkill ?? []].flat().filter(read).map(name => 'Unexpected skill read: ' + name)
 }
 
-// Count punctuation in the final answer only. Semantic quality needs human review.
-function responseFailures(answer, { questions, answerPattern }) {
-  const failures = []
-  if (questions !== undefined && (answer.match(/[?？]/gu) ?? []).length !== questions)
-    failures.push('Expected question marks: ' + questions)
-  if (answerPattern && !new RegExp(answerPattern, 'iu').test(answer))
-    failures.push('Response did not match: ' + answerPattern)
-  return failures
+// The proof may be in assertions or their output, even if chat only reports success.
+function verifiedWithNode(commands, terms) {
+  return commands.some(({ status, command, exit_code, aggregated_output }) => {
+    if (status !== 'completed' || exit_code !== 0) return false
+    // Checkpoint output can repeat all the expected values without running the code.
+    if (!/\bnode[ \t]+(?![ \t]|(?:\.\/)?src\/plan\.mjs\b)/.test(command)) return false
+    const evidence = command + '\n' + (aggregated_output ?? '')
+    return terms.every(term => evidence.includes(term))
+  })
 }
 
 export function checkPlans(turn, evidence) {
@@ -116,8 +102,10 @@ export function checkPlans(turn, evidence) {
     ...skillFailures(turn.commands, before, expected),
     ...responseFailures(turn.answer, expected),
     ...projectFailures(evidence),
-    ...contentFailures(plan?.markdown ?? '', turn.answer, expected),
+    ...contentFailures(plan?.markdown ?? '', expected),
   ]
+  if (expected.nodeCheck && !verifiedWithNode(turn.commands, expected.nodeCheck))
+    failures.push('Missing successful Node check: ' + expected.nodeCheck.join(', '))
   if (change !== expected.change) failures.push('Expected ' + expected.change + ', saw ' + change)
   if (expected.task && plan?.task !== expected.task) failures.push('Wrong task ID')
   if (expected.slug && !/^[a-z]+(?:-[a-z0-9]+)+$/.test(plan?.task ?? ''))

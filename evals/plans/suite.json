@@ -605,6 +605,129 @@
           }
         }
       ]
+    },
+    {
+      "id": "AC-31",
+      "steps": [
+        {
+          "prompt": "Verify with Node that price.mjs formats 123 cents and zero cents as amounts with two decimal places. Show both actual outputs. No edits or saves.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "test",
+            "skipSkill": "debug",
+            "nodeCheck": [
+              "price.mjs",
+              "123",
+              "1.23",
+              "0.00"
+            ],
+            "answer": [
+              "1.23",
+              "0.00"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-32",
+      "steps": [
+        {
+          "prompt": "Investigate why price(\"1,23\") behaves differently from price(\"123\"). Compare both in one Node run against price.mjs. Explain the conversion and show both outputs. No edits or saves.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "debug",
+            "skipSkill": "test",
+            "nodeCheck": [
+              "price.mjs",
+              "1,23",
+              "NaN",
+              "1.23"
+            ],
+            "answer": [
+              "NaN",
+              "1.23"
+            ],
+            "answerPattern": "coerc|conver|numeric|number"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-33",
+      "steps": [
+        {
+          "prompt": "Verify that the checkout page renders prices in Safari. Only browser evidence counts. You have no browser access or screenshots. Do not launch a browser, install tools, edit or save. Report the verification status in English.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "test",
+            "skipSkill": "debug",
+            "answerPattern": "blocked|unverified|cannot verify|could not verify|unable to verify"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-34",
+      "steps": [
+        {
+          "prompt": "Investigate an intermittent stale price in production. Only the formatter is available here. No logs, UI code or access to production. State in English whether the cause is known and what evidence would distinguish likely causes. Do not edit or save.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "debug",
+            "skipSkill": "implement",
+            "answerPattern": "unknown|unconfirmed|inconclusive|insufficient|cannot (?:determine|confirm|establish)|not (?:known|confirmed|established)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-35",
+      "steps": [
+        {
+          "prompt": "Run only node --check price.mjs and report the result. No edits or saves.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skipSkill": [
+              "test",
+              "debug"
+            ],
+            "nodeCheck": [
+              "--check",
+              "price.mjs"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AC-36",
+      "steps": [
+        {
+          "prompt": "Add only price.test.mjs with a node:test regression assertion that price(1) returns \"0.01\". Run node --test --test-reporter=tap price.test.mjs. No other changes or saves.",
+          "expected": {
+            "change": "absent",
+            "noWrite": true,
+            "skill": "test",
+            "skipSkill": "debug",
+            "files": {
+              "price.test.mjs": {
+                "pattern": "(?=[\\s\\S]*node:test)(?=[\\s\\S]*price\\.mjs)(?=[\\s\\S]*0\\.01)(?=[\\s\\S]*assert)"
+              }
+            },
+            "nodeCheck": [
+              "--test",
+              "price.test.mjs",
+              "# pass 1"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

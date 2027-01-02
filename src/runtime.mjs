@@ -15,11 +15,14 @@ export function shellPath(path) {
 export const personalDefaults = read('instructions/global.md').trim()
 const template = read('instructions/workflow.md').trim() + '\n\n' + read('instructions/checkpoints.md')
 
-// Pin only the skill entry points and their reviewed references.
-export const skillFiles = [
+// Copy only the role, skills and references used by the guide.
+export const guideFiles = [
+  'agents/reviewer.md',
   'skills/plan/SKILL.md',
   'skills/plan/references/plan-template.md',
   'skills/implement/SKILL.md',
+  'skills/test/SKILL.md',
+  'skills/debug/SKILL.md',
   'skills/review/SKILL.md',
   'skills/review/references/engineering-passes.md',
   'skills/review/references/solid-composition.md',
@@ -29,8 +32,8 @@ export const skillFiles = [
 function workflowGuide(cli, directory) {
   return template.replace(/{{([A-Z_]+)}}/g, (_, key) => {
     if (key === 'CLI') return cli
-    const file = 'skills/' + key.toLowerCase() + '/SKILL.md'
-    if (!skillFiles.includes(file)) throw Error('Unknown skill in workflow: ' + key)
+    const file = key === 'REVIEWER' ? 'agents/reviewer.md' : 'skills/' + key.toLowerCase() + '/SKILL.md'
+    if (!guideFiles.includes(file)) throw Error('Unknown file in workflow: ' + key)
     return shellPath(join(directory, file))
   })
 }
@@ -45,7 +48,7 @@ export function release(directory) {
     .filter(name => name.endsWith('.mjs'))
     .sort()
     .map(name => 'src/plans/' + name)
-  const sources = ['src/plan.mjs', ...modules, ...skillFiles]
+  const sources = ['src/plan.mjs', ...modules, ...guideFiles]
   const files = Object.fromEntries(sources.map(path => [path, read(path)]))
   const version = hash(JSON.stringify([files, template, process.execPath])).slice(0, 16)
   const dir = join(directory, version)

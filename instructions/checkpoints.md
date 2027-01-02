@@ -26,6 +26,7 @@ Use `save ID REVISION REASON` with the full updated Markdown on stdin and the re
 
 Preserve approval evidence for unchanged steps. Mark proposed changes and blocked steps separately.
 Keep goals, constraints, decisions, verified progress and next steps in the user's language.
+For planned implementation, save the stage, cycle and review attempts before each launch. On resume, restore the count. Keep only material findings, checks and remaining work. Record a new cycle only after the user requests it. Skip all writes for review-only tasks.
 Exclude secrets and transcripts. Reconcile stale edits with the latest plan.
 Stop on conflicting selection or denied access. Report failed saves.
 Never put fallback plans or swarm-it configuration in the target repository.

@@ -152,7 +152,10 @@ test('Codex loads defaults immediately and keeps the detailed workflow in the gu
   const workflow = directory =>
     shared('workflow')
       .replace('{{PLAN}}', () => shellPath(join(directory, 'skills/plan/SKILL.md')))
+      .replace('{{TEST}}', () => shellPath(join(directory, 'skills/test/SKILL.md')))
+      .replace('{{DEBUG}}', () => shellPath(join(directory, 'skills/debug/SKILL.md')))
       .replace('{{IMPLEMENT}}', () => shellPath(join(directory, 'skills/implement/SKILL.md')))
+      .replace('{{REVIEWER}}', () => shellPath(join(directory, 'agents/reviewer.md')))
       .replace('{{REVIEW}}', () => shellPath(join(directory, 'skills/review/SKILL.md')))
   assert.ok(guide.includes(workflow(runtime(home).dir)))
   assert.ok(!guide.includes(shared('global')))
@@ -169,7 +172,7 @@ test('sync pins skills and updates references without changing existing skills',
   const original = join(home, 'skills/implement/SKILL.md')
   mkdirSync(join(home, 'skills/implement'), { recursive: true })
   writeFileSync(original, 'Existing skill')
-  for (const path of ['adapters', 'src', 'instructions', 'skills'])
+  for (const path of ['adapters', 'src', 'instructions', 'skills', 'agents'])
     cpSync(path, join(checkout, path), { recursive: true })
 
   const run = action =>
@@ -186,8 +189,8 @@ test('sync pins skills and updates references without changing existing skills',
   sync()
   const first = runtime(home).dir
   const guide = readFileSync(join(first, 'plans.md'), 'utf8')
-  for (const name of ['plan', 'implement', 'review']) {
-    const path = 'skills/' + name + '/SKILL.md'
+  const skills = ['plan', 'implement', 'test', 'debug', 'review'].map(name => 'skills/' + name + '/SKILL.md')
+  for (const path of ['agents/reviewer.md', ...skills]) {
     const command = guide.split('\n').find(line => line.startsWith('cat ') && line.includes(path))
     assert.ok(command)
     assert.equal(

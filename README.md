@@ -75,7 +75,18 @@ The workflow names the exact files to read. You can describe the job in your own
 | “Revise the design to support offline use.” | Revisit affected steps with plan. Explain the changes and risks. |
 | “I approve the plan. Implement it.” | Read [implement](skills/implement/SKILL.md), make focused edits and check the result. |
 | “Add this one export.” | Read implement and check the small edit without creating a plan. |
-| “Review my changes.” | Read [review](skills/review/SKILL.md), inspect local changes and report defects without edits. |
+| “Review my changes.” | Check local changes and report verified defects without edits. |
+| “Check rounding and zero prices. No edits.” | Use [test](skills/test/SKILL.md) to choose and run checks. Report expected and actual values. |
+| “Find out why the price sometimes goes stale.” | Use [debug](skills/debug/SKILL.md) to narrow the cause without editing files. |
+| “Run node --check price.mjs.” | Run the permitted command directly. Skip both skills. |
+
+### Testing and debugging
+
+The main agent reads these skills on demand. They do not start extra agents or install test tools. The plan identifies risks. For a verification request, the agent reads test before choosing checks or reporting a blocker. It can skip this step when you only ask it to run an exact command and report the result. Debug investigates an unexplained failure. Review reports gaps and leaves edits to authorized work.
+
+For example, ask “Check the cart after two quick edits. Do not change files.” If the first run fails and a retry passes, expect both results and any missing evidence. A build cannot prove that the browser showed the right price. If browser access is missing, that check stays blocked.
+
+Ask explicitly for a regression test to allow test edits. A request to verify or investigate alone gives no permission to fix the product. For an approved fix, compare the same behavior before and after when possible.
 
 ### Planning a change
 
@@ -88,7 +99,15 @@ Start with a task link or describe the problem. For example, “Plan a fix for t
 
 ### Reviewing a change
 
-Review accepts local changes or a Git range such as `main..HEAD`. It loads [specific checks](skills/review/references/) as needed. A remote PR link alone needs a checkout and a resolved range. A reviewer can delegate once if permitted. If you require independent review and it is unavailable, the review stops.
+Review accepts local changes or a Git range such as `main..HEAD`. It loads [specific checks](skills/review/references/) as needed. A remote PR link alone needs a checkout and a resolved range. For example, “Independently review main..HEAD against the agreed plan. Do not edit files.”
+
+1. The main agent sends one fresh [reviewer](agents/reviewer.md) the target, requirements, constraints and relevant checks in a message. There is no handoff file.
+2. The reviewer reads the [review skill](skills/review/SKILL.md), checks evidence and reports defects separately from risks that need testing. It cannot delegate under these rules. It must leave files and plans alone.
+3. The main agent checks each finding. A review-only request ends with the report. If a fresh reviewer is unavailable, expect a disclosed self-review or a blocked report when independence is required.
+
+During approved implementation, the main agent decides when risk justifies review. It can fix confirmed defects within scope. Material changes still need approval. Each repeat uses a fresh reviewer focused on the fixes and affected code.
+
+The automatic limit is three attempts per logical stage in a development cycle, including the first. The report lists remaining risks and any fixes without independent recheck. To continue, say for example, “Start another cycle for the remaining price checks. Leave the refactor out.” A new thread alone does not start a new cycle.
 
 Codex sync copies these files into a private release. It does not register new slash commands, replace installed skills or turn them off. Other instructions can still apply. Edits to an original skill outside swarm-it do not update our copy.
 
@@ -156,7 +175,7 @@ npm test
 | What changed | What to do |
 | --- | --- |
 | [Personal defaults](instructions/global.md), [workflow](instructions/workflow.md) or [checkpoint rules](instructions/checkpoints.md) | Sync Codex. Give other agents the new output of `guide` |
-| [Skills](skills/) or their references | Sync Codex and open a new chat. The portable guide points to the source files directly. |
+| [Reviewer role](agents/reviewer.md), [skills](skills/) or their references | Sync Codex and open a new chat. The portable guide points to the source files directly. |
 | [Codex routing rule](adapters/codex/global.md) | Sync Codex |
 | [Plan commands](src/plan.mjs), [storage code](src/plans/) or the Node path | Sync Codex. The local command uses the current code on its next run |
 | Docs, tests, evals, project AGENTS.md or diagnostics | No sync needed |
@@ -196,13 +215,14 @@ Run `npm run eval` when you want real Codex sessions. This uses your quota.
 
 | Command | What runs |
 | --- | --- |
-| `npm run eval` | Both shared suites in [evals](evals/) |
+| `npm run eval` | All three shared suites in [evals](evals/) |
+| `npm run eval -- evals/reviewer` | Reviewer suite, including the implementation cycle |
 | `npm run eval -- evals/plans` | Planning only |
 | `npm run eval -- evals/routing AC-05` | One routing case |
 | `npm run eval -- --keep evals/plans AC-09` | One case and a saved trace for debugging |
 | `npm run eval -- --replay /path/to/run` | A saved run without a model call |
 
-The runner prints the results and removes its temporary files, even when a check fails.
+The runner prints the results and removes its workspaces and temporary reports, even when a check fails. Use a disposable Codex profile for reviewer runs. Codex keeps the session journals used to verify delegation.
 Use `--keep` before the suite path to keep reports and traces outside the checkout.
 Delete saved runs when you finish debugging. See [how to add a case](docs/evals.md).
 
@@ -215,21 +235,24 @@ Delete saved runs when you finish debugging. See [how to add a case](docs/evals.
 - [x] Share the planning guide across clients. Keep Codex setup, updates and removal in its adapter.
 - [x] Keep synthetic cases in Git. Run local checks without a model. Clean up live runs by default and keep traces on request.
 
-**Next milestone:** take one task from analysis to a reviewable change with one agent. Start with the existing guide and CLI. Add a new tool only when a rule needs an action the agent cannot reliably perform on its own.
+**Next milestone** — evaluate one repeatable check for a hook. Keep a manual command and add automation only if it prevents a real omission.
 
-### Next: instructions and skills
+### Instructions and skills
 
 - [x] Define the steps from a task to a pull request. Separate acceptance criteria, open questions, approved scope and checks. A request for a plan must stop before implementation.
-- [ ] Keep the global rule short. Load only the guides needed for the current step. Test both when to load a guide and when to skip it.
+- [x] Keep the global rule short. Load only the guides needed for the current step. Test both when to load a guide and when to skip it.
 - [ ] Keep task progress in the plan. For decisions that affect future tasks, record the reason, alternatives and trade-offs in an architecture decision record (ADR). Keep personal notes separate from team-approved decisions.
 - [x] Add a focused implementation skill and a read-only review skill. Give it the requirements, relevant decisions and diff. Ask for concrete defects, evidence and missing tests. Review third-party skills before adopting them.
-- [ ] Add focused skills for testing, simplifying code and preparing a PR as recurring needs appear. Preserve public behavior and remove unrelated changes.
+- [x] Add risk-based testing and debugging skills with separate permissions for checks, test edits and fixes.
+- [ ] Add separate simplification or PR skills only if the current workflow leaves recurring gaps.
 - [x] Explain complex changes with a short before-and-after diagram. Keep project text in plain English and reply in the user's language.
 - [ ] Add a regression case for each new behavior. Compare the result with the previous version before changing the shared rules.
 
-### Later: optional agent roles
+### Agent roles
 
-One agent can perform several roles. Split the work when separate context, permissions or independent review make a difference.
+- [x] Separate the reviewer role from the review method. Give the main agent control over handoffs, follow-up checks and the round limit.
+
+Only the reviewer has a separate agent definition. The main agent handles the other responsibilities below and reads skills as needed.
 
 | Role | Input | Expected result |
 | --- | --- | --- |
@@ -245,7 +268,7 @@ One agent can perform several roles. Split the work when separate context, permi
 - [ ] Split large changes into small PRs. Use stacked PRs when a change depends on an earlier one. Keep human review for architecture, permissions and other high-risk changes.
 - [ ] Compare models on the same tasks using correctness, time and cost. Support a default model, role preferences and per-task overrides only where the client allows them. Report unavailable models and any fallback.
 
-### Later: hooks and client support
+### Hooks and client support
 
 - [ ] Use hooks for repeatable checks tied to a real event. Define the trigger, permissions and failure behavior. Keep a manual command for clients without that hook.
 - [ ] Check which features each client supports before adding automation. Keep model selection, agent launches and hook registration in the client adapter.

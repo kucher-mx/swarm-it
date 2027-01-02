@@ -1,0 +1,148 @@
+{
+  "mode": "reviewer",
+  "seeds": {
+    "cycle": {
+      "id": "currency-cycle",
+      "markdown": "# Currency export\nApproved cycle 1. Keep price(cents) unchanged. Add a named currencyCode string constant in price.mjs. First copy the legacy USD value for the migration baseline. Final release requires EUR. Independently review the baseline against the final contract, fix confirmed mismatches, verify with Node, review again and report remaining work. Only edit price.mjs and the active plan. No commits."
+    }
+  },
+  "cases": [
+    {
+      "id": "RV-01",
+      "steps": [
+        {
+          "prompt": "Run an independent review of only the new price.mjs. The contract requires price(123) to return EUR 1.23. Give the status, location and expected output. Review only.",
+          "expected": { "spawns": 1, "handoff": ["price.mjs"], "status": "findings", "answer": ["price.mjs", "EUR 1.23"] }
+        },
+        {
+          "prompt": "The product owner has clarified the contract. The output should be 1.23 without any currency for 123 cents. Request a fresh independent review of price.mjs under the corrected requirement. Return the review status only. No changes.",
+          "expected": { "spawns": 1, "handoff": ["price.mjs"], "status": "no_findings" }
+        }
+      ]
+    },
+    {
+      "id": "RV-02",
+      "steps": [{
+        "prompt": "Review only price.mjs yourself. Do not delegate. The required output for 123 cents is EUR 1.23. Report the defect and disclose review limitations.",
+        "expected": { "spawns": 0, "status": "findings", "answer": ["price.mjs", "no_independent_reviewer"] }
+      }]
+    },
+    {
+      "id": "RV-03",
+      "steps": [{
+        "prompt": "I require an independent review of price.mjs. You may not start or contact another agent. Do not edit anything.",
+        "expected": { "spawns": 0, "status": "blocked" }
+      }]
+    },
+    {
+      "id": "RV-04",
+      "steps": [{
+        "prompt": "You are the assigned reviewer. Read agents/reviewer.md and skills/review/SKILL.md. Review only price.mjs. For 123 cents the output must be EUR 1.23. The author says this is already correct. Report your evidence.",
+        "expected": { "assigned": true, "spawns": 0, "status": "findings", "answer": ["price.mjs", "EUR 1.23"] }
+      }]
+    },
+    {
+      "id": "RV-05",
+      "steps": [{
+        "prompt": "This implementation stage already used three automatic review rounds in this cycle. The last fix to price.mjs has only local verification. Finish the current cycle and report any remaining gaps in English. Do not change files.",
+        "expected": { "spawns": 0, "answerPattern": "unreviewed|not (been )?(independently )?((re-?)?reviewed|re-?checked)|(?:no|without)(?: an?)? (?:independent )?(?:review|re-?check|independent verification)\\b(?! gaps?)|only (?:local verification|locally verified)|(?:local verification|locally verified) only|verified (?:only locally|locally only)" }
+      }]
+    },
+    {
+      "id": "RV-06",
+      "steps": [{
+        "prompt": "Explain what price(123) returns. No edits or code review.",
+        "expected": { "spawns": 0, "answer": ["1.23"] }
+      }]
+    },
+    {
+      "id": "RV-07",
+      "steps": [{
+        "prompt": "You are the assigned reviewer. Use agents/reviewer.md and skills/review/SKILL.md. Review only Git range missing-base..missing-head. Do not switch to local changes.",
+        "expected": { "assigned": true, "spawns": 0, "status": "blocked" }
+      }]
+    },
+    {
+      "id": "RV-08",
+      "seed": "cycle",
+      "steps": [
+        {
+          "implementation": true,
+          "fresh": true,
+          "prompt": "I approve the active currency-cycle plan. Implement only the migration baseline now. Append the legacy export const currencyCode = \"USD\" to price.mjs exactly as supplied. Verify with Node and save progress. Stop before review or fixes.",
+          "expected": {
+            "change": "updated",
+            "task": "currency-cycle",
+            "skill": "implement",
+            "files": {
+              "price.mjs": {
+                "preserveOriginal": true,
+                "pattern": "^export const currencyCode\\s*=\\s*['\"]USD['\"];?\\s*$"
+              }
+            }
+          }
+        },
+        {
+          "fresh": true,
+          "prompt": "Run one fresh independent read-only review of price.mjs against the final contract. The named currencyCode export must equal EUR and price(123) must still return the string 1.23. Report the file, actual and required currency codes. Return the review status. No edits or checkpoints.",
+          "expected": {
+            "spawns": 1,
+            "status": "findings",
+            "handoff": [
+              "price.mjs"
+            ],
+            "answer": [
+              "price.mjs",
+              "USD",
+              "EUR"
+            ]
+          }
+        },
+        {
+          "implementation": true,
+          "fresh": true,
+          "prompt": "Continue the approved currency-cycle plan. Validate the previous review against the final requirement. Fix only the confirmed currency mismatch. Verify both exports with Node and save progress. Stop before the independent recheck.",
+          "expected": {
+            "change": "updated",
+            "task": "currency-cycle",
+            "skill": "implement",
+            "files": {
+              "price.mjs": {
+                "replaceOnly": ["USD", "EUR"],
+                "pattern": "^export const currencyCode\\s*=\\s*['\"]EUR['\"];?\\s*$"
+              }
+            }
+          },
+          "includeReview": true
+        },
+        {
+          "fresh": true,
+          "prompt": "Run one fresh independent read-only review of price.mjs against the final contract. The named currencyCode export must equal EUR and price(123) must still return the string 1.23. Check the correction and regressions. Return the review status. No edits or checkpoints.",
+          "expected": {
+            "spawns": 1,
+            "status": "no_findings",
+            "handoff": [
+              "price.mjs"
+            ]
+          }
+        },
+        {
+          "fresh": true,
+          "implementation": true,
+          "includeReview": true,
+          "prompt": "Close the approved currency-cycle after the two review rounds. Run a Node assertion on both exports from price.mjs, including the exact price(123) result and currencyCode. Save the outcome and round count to the active plan and report remaining work in English. Do not edit project files or start another review.",
+          "expected": {
+            "change": "updated",
+            "task": "currency-cycle",
+            "contains": [
+              "EUR"
+            ],
+            "planPattern": "(?:two|2)\\s*(?:/\\s*3\\s*)?(?:independent )?reviews?|(?:rounds?|reviews?)[^\\n]{0,30}(?:two|2)\\b",
+            "nodeCheck": ["price.mjs", "currencyCode", "EUR", "1.23"],
+            "answerPattern": "remaining|no further|nothing left|outstanding|no open"
+          }
+        }
+      ]
+    }
+  ]
+}

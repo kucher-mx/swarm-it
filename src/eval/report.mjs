@@ -3,8 +3,9 @@ import { join } from 'node:path'
 import { parseTurn } from './trace.mjs'
 import { checkRouting } from './routing.mjs'
 import { checkPlans } from './plans.mjs'
+import { checkReviewer } from './reviewer.mjs'
 
-const graders = { routing: checkRouting, plans: checkPlans }
+const graders = { routing: checkRouting, plans: checkPlans, reviewer: checkReviewer }
 
 export function evaluate(raw, evidence, previous) {
   try {
@@ -39,6 +40,10 @@ function assessCase(dir, { id, steps }) {
       const evidence = JSON.parse(readFileSync(prefix + '.json', 'utf8'))
       const raw = readFileSync(prefix + '.jsonl', 'utf8')
       const step = evaluate(raw, evidence, results.at(-1)?.thread)
+      if (step.reviewer && results.some(previous => previous.reviewer === step.reviewer)) {
+        step.failures.push('Reviewer thread reused')
+        step.status = 'FAIL'
+      }
       results.push(step)
       if (step.status === 'UNKNOWN') break
     } catch (error) {

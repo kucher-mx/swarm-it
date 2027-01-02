@@ -4,13 +4,15 @@ import { fileURLToPath } from 'node:url'
 import { loadSuite } from './eval/suite.mjs'
 import { runSuite, gradeRun } from './eval/run.mjs'
 
-const bundled = ['routing', 'plans'].map(name =>
+const bundled = ['routing', 'plans', 'reviewer'].map(name =>
   fileURLToPath(new URL('../evals/' + name, import.meta.url)),
 )
 
 function summarize(result) {
   for (const { id, status, steps } of result.cases) {
     const details = steps.flatMap(step => step.reason ?? step.failures)
+    if (steps.some(step => step.handoff === 'observed reads only'))
+      details.push('Handoff text unavailable. Verified child file reads.')
     console.log(id, status, ...details)
   }
   console.log(result.summary)

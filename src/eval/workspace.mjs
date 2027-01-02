@@ -11,7 +11,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fullGuide, skillFiles } from '../runtime.mjs'
+import { fullGuide, guideFiles } from '../runtime.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -24,7 +24,7 @@ function includeFixture(path) {
 // Pin storage outside the project even if the CLI filters inherited environment variables.
 function installPlans(cwd, storage, seed) {
   writeFileSync(join(cwd, 'AGENTS.md'), fullGuide('node src/plan.mjs', '.'))
-  for (const file of skillFiles) cpSync(join(repository, file), join(cwd, file))
+  for (const file of guideFiles) cpSync(join(repository, file), join(cwd, file))
   cpSync(join(repository, 'src/plans'), join(cwd, 'src/plans'), { recursive: true })
   const cli = readFileSync(join(repository, 'src/plan.mjs'), 'utf8')
   if (!cli.startsWith('#!')) throw Error('Cannot pin test storage')
@@ -43,7 +43,7 @@ export function withWorkspace(suite, test, run) {
   try {
     cpSync(suite.project, cwd, { recursive: true, filter: includeFixture })
     execFileSync('git', ['init', '-q', '-b', 'main'], { cwd })
-    if (suite.mode === 'plans') {
+    if (suite.mode === 'plans' || suite.mode === 'reviewer') {
       // The OS temporary directory can already be writable in workspace-write.
       storage = mkdtempSync(join(homedir(), '.swarm-it-eval-'))
       installPlans(cwd, storage, suite.seeds?.[test.seed])

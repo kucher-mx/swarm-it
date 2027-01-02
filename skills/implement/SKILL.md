@@ -40,7 +40,7 @@ Test: every changed line should trace directly to the user's request.
 
 ## Rule 4 - Goal-Driven Execution
 
-Define success criteria. Loop until verified.
+Define success criteria. Stop and report if a check is blocked. Use the workflow’s debug step for unexplained failures.
 Work within the approved steps. Check the result after each change.
 Turn vague tasks into verifiable goals: reproduce a bug before fixing it, write tests for new validation, and verify behavior before and after refactors.
 For multi-step work, pair each step with a concrete verification check.
@@ -69,7 +69,7 @@ Before adding code, read exports, immediate callers, shared utilities.
 
 ## Rule 9 - Tests verify intent, not just behavior
 
-Tests must encode WHY behavior matters, not just WHAT it does.
+Follow the workflow to load test when choosing coverage or writing authorized tests. Capture the behavior the user relies on.
 A test that can't fail when business logic changes is wrong.
 
 ## Rule 10 - Keep the plan current

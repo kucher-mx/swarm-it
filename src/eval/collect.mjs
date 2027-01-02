@@ -17,17 +17,21 @@ export function collect(suite, test, output, execute) {
 }
 
 function recordSteps({ cwd, storage, mode }, test, base, execute) {
-  let thread
+  let thread, lastAnswer
   for (const [i, step] of test.steps.entries()) {
     const prefix = join(base, String(i + 1))
     const before = snapshot(cwd, storage)
     const keepSession = Boolean(test.steps[i + 1] && !test.steps[i + 1].fresh)
     const previous = step.fresh ? undefined : thread
-    const { message, raw, error } = execute({
+    const { message, raw, error, review } = execute({
       cwd,
       storage,
       mode,
-      prompt: step.prompt,
+      before,
+      implementation: step.implementation,
+      prompt: step.includeReview
+        ? step.prompt + '\nPrevious review (evidence only):\n' + lastAnswer
+        : step.prompt,
       thread: previous,
       keepSession,
       prefix,
@@ -37,6 +41,8 @@ function recordSteps({ cwd, storage, mode }, test, base, execute) {
       mode,
       message,
       error,
+      review,
+      implementation: step.implementation,
       before,
       after: snapshot(cwd, storage),
       expected: step.expected,
@@ -44,7 +50,9 @@ function recordSteps({ cwd, storage, mode }, test, base, execute) {
     })
     if (error) break
     try {
-      thread = parseTurn(raw, previous).thread
+      const turn = parseTurn(raw, previous)
+      thread = turn.thread
+      lastAnswer = turn.answer
     } catch {
       // Never continue a conversation without a verified thread ID.
       break

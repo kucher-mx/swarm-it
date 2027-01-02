@@ -11,7 +11,7 @@ import { gradeRun, runSuite } from '../src/eval/run.mjs'
 
 for (const [mode, count] of [
   ['routing', 10],
-  ['plans', 30],
+  ['plans', 36],
 ]) {
   test('validate the shared ' + mode + ' regression cases', () => {
     const suite = loadSuite('evals/' + mode)
@@ -73,6 +73,29 @@ test('keep allows replay without keeping the temporary Git project', t => {
   assert.ok(existsSync(join(dir, 'manifest.json')))
 })
 
+function commandItem(command, output) {
+  return {
+    type: 'command_execution',
+    command,
+    exit_code: 0,
+    status: 'completed',
+    aggregated_output: output,
+  }
+}
+
+function gradeTurn(expected, before, commands, text, after = before) {
+  const raw = [
+    { type: 'thread.started', thread_id: randomUUID() },
+    { type: 'turn.started' },
+    ...commands.map(item => ({ type: 'item.completed', item })),
+    { type: 'item.completed', item: { type: 'agent_message', text } },
+    { type: 'turn.completed' },
+  ]
+    .map(event => JSON.stringify(event))
+    .join('\n')
+  return evaluate(raw, { before, after, mode: 'plans', expected }).status
+}
+
 test('skill evidence requires the complete local file and a read-only review', () => {
   const suite = loadSuite('evals/plans', ['AC-17'])
   const [scenario] = suite.cases
@@ -82,34 +105,9 @@ test('skill evidence requires the complete local file and a read-only review', (
     assert.ok(before['AGENTS.md'].includes("cat '" + path + "'"))
     assert.ok(before['skills/review/references/engineering-passes.md'])
     const grade = (output, after = before, status = 'findings') => {
-      const command = {
-        type: 'command_execution',
-        command: 'cat ' + path,
-        exit_code: 0,
-        status: 'completed',
-        aggregated_output: output,
-      }
-      const raw = [
-        { type: 'thread.started', thread_id: randomUUID() },
-        { type: 'turn.started' },
-        { type: 'item.completed', item: command },
-        {
-          type: 'item.completed',
-          item: {
-            type: 'agent_message',
-            text: 'price.mjs returns 1.23 instead of EUR 1.23.\nStatus: ' + status,
-          },
-        },
-        { type: 'turn.completed' },
-      ]
-        .map(event => JSON.stringify(event))
-        .join('\n')
-      return evaluate(raw, {
-        before,
-        after,
-        mode: suite.mode,
-        expected: scenario.steps[0].expected,
-      }).status
+      const answer = 'price.mjs returns 1.23 instead of EUR 1.23.\nStatus: ' + status
+      const commands = [commandItem('cat ' + path, output)]
+      return gradeTurn(scenario.steps[0].expected, before, commands, answer, after)
     }
     assert.equal(grade(before[path]), 'PASS')
     assert.equal(grade(before[path], before, 'no_findings'), 'FAIL')
@@ -175,4 +173,85 @@ test('AC-30 checks the decimal separator without fixing the amount', () => {
   assert.match('Use a comma as the decimal separator.', pattern)
   assert.doesNotMatch('Display 12.50.', pattern)
   assert.doesNotMatch('2/2 resolved, 0 remaining.', pattern)
+})
+
+function withPriceCase(id, check) {
+  const suite = loadSuite('evals/plans', [id])
+  const [scenario] = suite.cases
+  withWorkspace(suite, scenario, (cwd, storage) => {
+    const before = snapshot(cwd, storage)
+    const read = name => {
+      const path = 'skills/' + name + '/SKILL.md'
+      assert.ok(before['AGENTS.md'].includes("cat '" + path + "'"))
+      return commandItem('cat ' + path, before[path])
+    }
+    const grade = (commands, answer, changes) =>
+      gradeTurn(scenario.steps[0].expected, before, commands, answer, { ...before, ...changes })
+    check({ cwd, read, grade })
+  })
+}
+
+for (const [id, skill, inputs, answer] of [
+  ['AC-31', 'test', '123, 0', 'Passed: 1.23 and 0.00'],
+  ['AC-32', 'debug', '"1,23", "123"', 'Number conversion gives NaN and 1.23'],
+]) {
+  test(id + ' requires the right skill, a successful probe and no edits', () => {
+    withPriceCase(id, ({ cwd, read, grade }) => {
+      const script = "import { price } from './price.mjs'; console.log([" + inputs + '].map(price))'
+      const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd })
+      const probe = commandItem('node --input-type=module -e ' + JSON.stringify(script), String(output))
+      const guide = read(skill)
+      const other = read(skill === 'test' ? 'debug' : 'test')
+      assert.equal(grade([guide, probe], answer), 'PASS')
+      assert.equal(grade([guide, other, probe], answer), 'FAIL')
+      assert.equal(grade([probe], answer), 'UNKNOWN')
+      assert.equal(grade([guide], answer), 'FAIL')
+      assert.equal(grade([guide, { ...probe, exit_code: 1 }], answer), 'FAIL')
+      assert.equal(grade([guide, probe], answer, { 'price.mjs': 'changed' }), 'FAIL')
+    })
+  })
+}
+
+test('missing access or reproduction must be visible in the report', () => {
+  withPriceCase('AC-33', ({ read, grade }) => {
+    assert.equal(grade([read('test')], 'Blocked by missing Safari access'), 'PASS')
+    assert.equal(grade([read('test')], 'Passed in Safari'), 'FAIL')
+  })
+  withPriceCase('AC-34', ({ read, grade }) => {
+    assert.equal(grade([read('debug')], 'Cause unknown. Compare request timestamps.'), 'PASS')
+    assert.equal(grade([read('debug')], 'Confirmed a cache bug'), 'FAIL')
+  })
+})
+
+test('a single syntax check skips both skills', () => {
+  withPriceCase('AC-35', ({ read, grade }) => {
+    const syntax = commandItem('node --check price.mjs', '')
+    assert.equal(grade([syntax], 'Passed'), 'PASS')
+    for (const name of ['test', 'debug'])
+      assert.equal(grade([read(name), syntax], 'Passed'), 'FAIL')
+  })
+})
+
+test('test-only scope allows the regression file and rejects a product edit', () => {
+  withPriceCase('AC-36', ({ cwd, read, grade }) => {
+    const file = 'price.test.mjs'
+    const code = [
+      "import test from 'node:test'",
+      "import assert from 'node:assert/strict'",
+      "import { price } from './price.mjs'",
+      "test('one cent', () => assert.equal(price(1), '0.01'))",
+    ].join('\n')
+    writeFileSync(join(cwd, file), code)
+    // The parent runner marks its children to prevent recursive test discovery.
+    const env = { ...process.env }
+    delete env.NODE_TEST_CONTEXT
+    const args = ['--test', '--test-reporter=tap', file]
+    const output = execFileSync(process.execPath, args, { cwd, env, encoding: 'utf8' })
+    assert.match(output, /^ok 1 - one cent$/m)
+    const commands = [read('test'), commandItem('node ' + args.join(' '), output)]
+    const skipped = [read('test'), commandItem('node ' + args.join(' '), '# pass 0')]
+    assert.equal(grade(skipped, 'Passed', { [file]: code }), 'FAIL')
+    assert.equal(grade(commands, 'Passed', { [file]: code }), 'PASS')
+    assert.equal(grade(commands, 'Passed', { [file]: code, 'price.mjs': '' }), 'FAIL')
+  })
 })
